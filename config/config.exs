@@ -11,6 +11,10 @@ config :cal_access,
   ecto_repos: [CalAccess.Repo],
   generators: [timestamp_type: :utc_datetime]
 
+config :cal_access, CalAccess.Ingest,
+  cache_dir: "tmp/calaccess",
+  source_url: "https://campaignfinance.cdn.sos.ca.gov/dbwebexport.zip"
+
 # Configure the endpoint
 config :cal_access, CalAccessWeb.Endpoint,
   url: [host: "localhost"],
