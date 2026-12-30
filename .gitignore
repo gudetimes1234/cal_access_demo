@@ -36,3 +36,7 @@ npm-debug.log
 /assets/node_modules/
 
 .env
+
+# DuckDB spike scratch: extracted TSVs, Parquet, duckdb db files.
+# Never commit raw CalAccess data or derived scratch artifacts.
+/tmp/duckdb-spike/
