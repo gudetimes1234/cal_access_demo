@@ -43,22 +43,45 @@ mix setup                   # deps, database, assets
 ### Load the data
 
 ```sh
+mix calaccess.extract_tables --zip /path/to/dbwebexport.zip   # once per zip checksum, ~90s, all 80 tables
+mix calaccess.duckdb_ingest --zip /path/to/dbwebexport.zip --skip-convert  # classify + load, ~2 min
+```
+
+`extract_tables` reads the whole export zip exactly once per SHA-256 and
+converts every `.TSV` table to Parquet in `tmp/parquet-lake/<sha256>/` (a
+second run against the same zip is a no-op — delete that directory's
+`_SUCCESS` marker to force it again). `duckdb_ingest` then classifies the two
+tables the site actually uses (`RCPT_CD`, `CVR_CAMPAIGN_DISCLOSURE_CD`) with
+the exact same counting rules as the Postgres path below, and loads only the
+`loaded` rows into Postgres with `COPY`. Together these take **about 3
+minutes**, verified row-by-row against the original Postgres pipeline (zero
+diffs on every shared column of both `filings` and `contributions`). A future
+page that needs another table (`EXPN_CD`, `FILER_LINKS_CD`, ...) reads it
+straight out of the same lake — the zip is never touched again.
+
+The original path still exists and is what produced the numbers below; it's
+the one with an hour-long track record, kept as the comparison baseline until
+more of the site is moved onto the lake:
+
+```sh
 mix calaccess.ingest --cycle 2023-2024
 ```
 
 This downloads the 1.6 GB export zip into `tmp/calaccess/` (or pass
 `--zip /path/to/dbwebexport.zip` if you already have it), extracts the two
 files it needs, loads them into staging tables, resolves amendments, classifies
-every row and activates the run. **It takes about an hour** on a 16-core
-machine with an NVMe disk, almost all of it in Postgres. The DuckDB spike in
-`docs/duckdb-ingest-spike.md` does the same work in under a minute and is being
-wired in as the default; until then this is the path that produces the numbers
-below.
+every row and activates the run. **It takes 1–3 hours** on this machine
+(1:21:07 and 2:56:38 logged for two runs, 1:20:28 for a fresh clone — none
+measured in isolation, each overlapped with another ingest running at the same
+time), almost all of it in Postgres.
 
 When it finishes it prints a report. For the export dated 2026-12-29 (SHA-256
 `d87ea426…541d`) the active run holds **1,147,580 gifts totalling
 $1,634,253,739.17**, of which 304 gifts worth $3,665,474.68 are flagged as
-uncertain and excluded from subtotals.
+uncertain and excluded from subtotals. 164 lines (162 in `RCPT_CD`, 2 in
+`CVR_CAMPAIGN_DISCLOSURE_CD`) are dropped before either pipeline sees them --
+each contains a literal NUL byte, which Postgres can't store in a text
+column. Of those, 5 gift lines fall in the 2023-2024 cycle, totalling $730.00.
 
 ### Search
 

@@ -12,6 +12,7 @@ defmodule CalAccess.Ingest.IngestRun do
     field :zip_sha256, :string
     field :started_at, :utc_datetime
     field :finished_at, :utc_datetime
+    field :note, :string
 
     field :rcpt_rows_read, :integer, default: 0
     field :rcpt_rows_loaded, :integer, default: 0

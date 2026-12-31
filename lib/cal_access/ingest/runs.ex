@@ -77,6 +77,50 @@ defmodule CalAccess.Ingest.Runs do
   end
 
   @doc """
+  Returns the most recently started run still marked `"running"`, if any
+  -- used to name which run is blocking a new one when the advisory lock
+  can't be acquired.
+  """
+  def find_running do
+    import Ecto.Query
+
+    IngestRun
+    |> where([r], r.status == "running")
+    |> order_by([r], desc: r.started_at)
+    |> limit(1)
+    |> Repo.one()
+  end
+
+  @doc """
+  Marks every run still showing `"running"` as `"failed"`, with a note
+  explaining why. Call this only right after acquiring the advisory lock
+  cleanly -- that proves no process actually holds any run open, so any
+  `"running"` row left behind is from a crash (the process died without
+  reaching the `rescue`/`after` clauses in `CalAccess.Ingest.run/1`), not
+  a run in progress. Never touches `"complete"`/`"failed"`/`"halted"`
+  rows, so an already-finished run (like the active one) is untouched.
+  """
+  def fail_stale_running_runs do
+    import Ecto.Query
+
+    note =
+      "Auto-marked failed: still \"running\" when a new ingest cleanly acquired the " <>
+        "advisory lock, which only happens when no process holds any run open. " <>
+        "Treated as a crashed run, not a live one."
+
+    {count, _} =
+      IngestRun
+      |> where([r], r.status == "running")
+      |> Repo.update_all(set: [status: "failed", note: note])
+
+    if count > 0 do
+      Logger.warning("calaccess ingest: marked #{count} stale \"running\" run(s) as failed")
+    end
+
+    count
+  end
+
+  @doc """
   Finds the latest other `complete` run with the same zip_sha256 and
   source_cycle, for the rerun comparison. Returns nil if none.
   """

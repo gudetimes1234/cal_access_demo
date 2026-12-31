@@ -24,8 +24,22 @@ defmodule CalAccess.Ingest do
         %{rows: [[got_lock?]]} = Repo.query!("SELECT pg_try_advisory_lock($1)", [@advisory_lock_key])
 
         unless got_lock? do
-          raise "another ingest is already running (could not acquire advisory lock)"
+          running = Runs.find_running()
+
+          raise(
+            "another ingest is already running (could not acquire advisory lock)" <>
+              case running do
+                nil -> " -- no \"running\" row found, but the lock is held; check for another process"
+                r -> " -- run #{r.id} started #{r.started_at} and is still active. Not starting another."
+              end
+          )
         end
+
+        # Getting the lock cleanly proves no process holds any run open
+        # right now, so any row still saying "running" is a crash, not a
+        # live run -- clean it up before starting, so it never blocks a
+        # future "which run is in the way" lookup forever.
+        Runs.fail_stale_running_runs()
 
         try do
           do_run(opts)
