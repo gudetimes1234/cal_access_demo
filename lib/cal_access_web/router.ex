@@ -17,7 +17,7 @@ defmodule CalAccessWeb.Router do
   scope "/", CalAccessWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    live "/", DonorSearchLive, :index
   end
 
   # Other scopes may use custom stacks.
