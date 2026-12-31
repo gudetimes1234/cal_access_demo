@@ -40,3 +40,7 @@ npm-debug.log
 # DuckDB spike scratch: extracted TSVs, Parquet, duckdb db files.
 # Never commit raw CalAccess data or derived scratch artifacts.
 /tmp/duckdb-spike/
+
+# Benchmark scratch data (extracted TSVs, Parquet, DuckDB files, PG volume)
+/bench/zip-bench/data/
+/bench/zip-bench/pg/
