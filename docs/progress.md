@@ -10,13 +10,17 @@ section each in worktrees; a different agent checks each builder's numbers.
   `filer_xrefs` tables, `CalAccess.Paging`, `money/1` formatting,
   docs/sections.md (the builder contract), docs/decisions.md.
 
-## Running (started 2026-12-31 evening, four Sonnet builders in parallel, one worktree + branch each)
-- `section/candidates` — built (12,003 links, 20,681 candidates), checker running.
-- `section/filing-history` — built (871,993 rows, 2015+ only; all-years was 238.9MB, over the 150MB budget), checker running.
-- `section/money-out` — building.
-- `section/late-filings` — building.
+## Done (merged to main)
+- `section/filing-history` — 871,993 filing rows, 2015+ only (all-years was 238.9MB). Checker CONFIRMED (2 cosmetic wording fixes applied).
+- `section/candidates` — 12,003 candidate-committee links, 20,681 candidates. Checker CONFIRMED (1 checker-packet wording fix applied; one line wired into /candidates/:id at merge time: the shared filing-history component).
+
+## Running
+- `section/money-out` — building (EXPN_CD spending, Schedule D, SMRY_CD cash on hand).
+- `section/late-filings` — built (86,156 F497, 6,031 F496, 2,447 F498 rows); checker running.
+- Full rebuild of priv/data/calaccess.sqlite3 with candidates + filing-history running in the background (pid 907624).
+
 Each builder writes docs/rules.md (its rule), docs/sections/<name>-checks.md (checker packet) and fixture rows.
-Next for the lead: merge gate (docs/sections.md) once each section's checker confirms, then full rebuild, deploy, /status.
+Next for the lead: merge late-filings and money-out once each checker confirms, full rebuild, deploy, test the public URL, update /status.
 
 ## Parked
 - **Every year back to 1999** — estimate only, per the brief (docs/decisions.md #5): the file would pass 2 GB.
