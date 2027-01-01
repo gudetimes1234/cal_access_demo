@@ -40,7 +40,14 @@ defmodule CalAccessWeb.CommitteeLive do
           {:error, :failed}
       end
 
-    assign(socket, :result, result)
+    controlling_candidate =
+      try do
+        CalAccess.Candidates.controlling_candidate(socket.assigns.filer_id)
+      rescue
+        _ -> nil
+      end
+
+    socket |> assign(:result, result) |> assign(:controlling_candidate, controlling_candidate)
   end
 
   @impl true
@@ -79,6 +86,12 @@ defmodule CalAccessWeb.CommitteeLive do
         <.link navigate={~p"/"} class="link text-sm">&larr; back to donor search</.link>
         <h1 class="text-2xl font-semibold mt-1" id="committee-name">{@c.name}</h1>
         <div class="text-sm opacity-70">Filer ID {@c.filer_id}</div>
+        <div :if={@controlling_candidate} class="text-sm" id="committee-controlling-candidate">
+          Controlled by candidate:
+          <.link navigate={~p"/candidates/#{@controlling_candidate.filer_id}"} class="link">
+            {@controlling_candidate.name}
+          </.link>
+        </div>
       </div>
 
       <div class="text-sm bg-base-200 rounded p-3">
