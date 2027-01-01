@@ -35,19 +35,53 @@ defmodule CalAccess.AdvancedSearch do
       {joins, join_params} = text_joins(text)
       {where, where_params} = where_clauses(text, ranges)
 
-      sql = """
+      select = """
       SELECT c.amount_cents, c.rcpt_date, c.donor_name, c.ctrib_emp, c.ctrib_city, c.ctrib_st,
              c.recipient_naml, f.filer_id, c.filing_id, c.amend_id,
              c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period
-      FROM contributions c
-      #{joins}
-      LEFT JOIN filings f ON f.filing_id = c.filing_id
-      #{where}
-      ORDER BY c.amount_cents DESC, c.id
-      LIMIT #{@limit + 1}
       """
 
-      {us, %{rows: rows}} = :timer.tc(fn -> Repo.query!(sql, join_params ++ where_params) end)
+      # Text + amount only: rank through the covering (id, amount) index and
+      # read full rows for the final 51 (never the table per candidate).
+      # Anything with a date or city predicate needs table columns to filter,
+      # so it ranks the plain way (those paths were fast anyway).
+      {sql, params} =
+        if joins != "" and is_nil(ranges[:date_from]) and is_nil(ranges[:date_to]) and
+             is_nil(text[:city]) do
+          inner_joins =
+            joins
+            |> String.replace(" = c.id", " = c2.id")
+            |> String.replace(" = c.filing_id", " = c2.filing_id")
+
+          {inner_where, inner_params} =
+            where_clauses(%{}, Map.take(ranges, [:amount_min, :amount_max]))
+
+          inner_where = String.replace(inner_where, "c.amount_cents", "c2.amount_cents")
+
+          {"""
+           #{select}
+           FROM (SELECT c2.id FROM contributions c2 INDEXED BY contributions_id_amount_idx
+                 #{inner_joins}
+                 #{inner_where}
+                 ORDER BY c2.amount_cents DESC, c2.id
+                 LIMIT #{@limit + 1}) top
+           JOIN contributions c ON c.id = top.id
+           LEFT JOIN filings f ON f.filing_id = c.filing_id
+           ORDER BY c.amount_cents DESC, c.id
+           """, join_params ++ inner_params}
+        else
+          {"""
+           #{select}
+           FROM contributions c
+           #{joins}
+           LEFT JOIN filings f ON f.filing_id = c.filing_id
+           #{where}
+           ORDER BY c.amount_cents DESC, c.id
+           LIMIT #{@limit + 1}
+           """, join_params ++ where_params}
+        end
+
+      {us, %{rows: rows}} = :timer.tc(fn -> Repo.query!(sql, params) end)
 
       {:ok,
        %{

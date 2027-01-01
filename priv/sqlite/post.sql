@@ -46,6 +46,10 @@ INSERT INTO filing_name_fts(filing_name_fts) VALUES ('rebuild');
 CREATE INDEX contributions_city_idx ON contributions (ctrib_city COLLATE NOCASE, amount_cents DESC);
 -- "50 largest" with only amount/date filters walks this index and stops.
 CREATE INDEX contributions_amount_idx ON contributions (amount_cents DESC, rcpt_date);
+-- Ranking FTS hits by amount without touching the 218 MB table: rowid ->
+-- amount in ~20 MB, so a cold machine never random-reads the table for
+-- every candidate (it did: 2-3 s cold for "retired").
+CREATE INDEX contributions_id_amount_idx ON contributions (id, amount_cents);
 
 ANALYZE;
 VACUUM;

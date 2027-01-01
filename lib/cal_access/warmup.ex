@@ -42,6 +42,11 @@ defmodule CalAccess.Warmup do
       "SELECT count(DISTINCT ctrib_city COLLATE NOCASE) FROM contributions INDEXED BY contributions_city_idx",
       []
     )
+
+    Repo.query(
+      "SELECT count(*) FROM contributions INDEXED BY contributions_id_amount_idx WHERE id > 0",
+      []
+    )
   rescue
     e -> Logger.warning("warmup: table priming failed: #{Exception.message(e)}")
   end
