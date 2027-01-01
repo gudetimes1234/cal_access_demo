@@ -250,3 +250,50 @@ restatements (confirmed on 29,592 amended filings); the F625P2 vs F635P3B
 cross-check is the match rate to run. Not started: the section SQL, pages,
 the separate-agent check.
 
+
+## 2027-01-01, later still (prompts/22-cleanup-and-lobbying.md)
+
+All five parts built, tested (113 tests), deployed and pushed.
+
+1. **Measures.** Section renamed `70_ballot_measures` (runs after explore,
+   which it reads). STATEWIDE / STATE / CALIFORNIA / STATE OF CALIFORNIA /
+   CA fold to one place. Statewide props group by number within the cycle
+   (`P|33`), local measures by number, place and election. Numbers are
+   read from BAL_NUM, then from a BAL_NAME like "Proposition 33", then from
+   a committee's own name when it states a side ("No on Prop 33 ...").
+   Official titles and voter-guide links for Props 1-6 and 32-36 come from
+   `priv/sections/70_ballot_measures/official_titles.csv` (copied from
+   vigarchive.sos.ca.gov). Prop 33 now lists 6 committees (was 1): 3 from
+   cover pages, 3 from committee names. Across the 11 statewide measures:
+   59 cover links, 9 cover-name links, 18 committee-name links; 32 links
+   name a number not on the 2023-2024 ballot and stay under "as written".
+   `/measures/:key` shows Support | Oppose with each committee's itemized
+   gifts and top 5 donors. No side total anywhere.
+2. **Donors and cities.** `donor_groups` keyed on lower/trim/collapsed
+   name, city and employer; `donor_group_members` maps every gift to its
+   group. 309,495 -> 286,406 groups (21,894 groups absorb 23,089 raw
+   spellings). Gift count and total unchanged: 1,147,591 /
+   $1,629,632,126.89. 20 largest combined groups are in the report.
+3. **Employers.** Placeholders now also: myself, self*, selfemployed,
+   candidate, owner, same, noneretired, n/a ..., not provided, unknown,
+   information requested, declined, "-" and ".". 2,259 placeholder rows,
+   $1,448,750,302 (mostly blank: $1,340,320,308).
+4. **Home.** "Who funds California politics?"; "Biggest ballot measure
+   fights" first with both sides; lists load after the socket connects
+   (dead render shows the search box and "Loading the lists…"); names over
+   90 characters shortened in lists with the full name in the title
+   attribute and on the page; plural() fixes "1 committees". Cold timing
+   (machine stopped, then one request): HTML in 3.9 s (was 5.6 s on the
+   first hit after deploy). The 3.9 s is the machine boot; the lists arrive
+   after connect.
+5. **Lobbying.** Section `80_lobbying`, pages `/lobbying`,
+   `/lobbying/firms[/:id]`, `/lobbying/employers[/:id]`. Rule and the
+   independent check are in docs/rules.md. Firms: $633,341,243.35 on 3,083
+   filings; employers: $609,343,332.89 on 27,765 filings; 38.2% of
+   employer-firm quarters agree to the cent.
+
+Gift match rate on the current file: 10,387 (filing, schedule) pairs on
+8,937 distinct filings; 10,382 exact (99.95%); 5 filings miss, $7,329.00
+off in total.
+
+Gallery: see the run recorded below this line when it finishes.

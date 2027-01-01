@@ -82,8 +82,16 @@ biggest gifts, measures, browse by, Surprise me), `/donors` (sort, page,
 recipient), `/committees`, `/cities`, `/employers`, `/parties`,
 `/candidates` (office -> district -> person), `/search` advanced search
 (donor, employer, city, recipient, amount, date), `/committees/:id`,
-`/candidates/:id`, `/filings/:id`, `/late`, `/measures`, `/surprise`,
-`/status`.
+`/candidates/:id`, `/filings/:id`, `/late`, `/measures` (statewide props
+with official titles, local measures), `/measures/:key` (Support and
+Oppose side by side, never added), `/lobbying`, `/lobbying/firms[/:id]`,
+`/lobbying/employers[/:id]` (Form 625 and 635 payments, both sides shown,
+never added), `/surprise`, `/status`.
+
+Donors are grouped by name, city and employer compared without regard to
+capitals or spacing. Nothing looser: "Reed Hastings / Santa Cruz / Netflix"
+and "REED HASTINGS / SANTA CRUZ / NETFLIX" are one donor; a different
+employer spelling is a different row.
 
 **Accuracy check:** one filing -- 2827541, amendment 1 -- has been checked by
 hand against its own PDF. All 30 gifts matched, and its reported Schedule A
