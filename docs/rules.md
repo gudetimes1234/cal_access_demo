@@ -376,3 +376,54 @@ match, since it doesn't affect any loaded row or any of the checked totals.
 - State totals to compare against: none exist per measure in the export,
   so no match rate. "Not yet checked against official filings."
 
+## Advanced search — built 2027-01-01 (prompts/20-finish-cal-access.md part 4)
+
+- Same rows and rules as donor search: the loaded `contributions` table
+  under the filing-period rule; flagged Form 496 gifts appear with their
+  label and are in no subtotal (the page has none). The 50 largest matches
+  by amount; "there are more than 50" when a 51st exists.
+- Text fields (donor, employer, city, recipient) go through one FTS5
+  trigram table `gift_fts` (post.sql) over `donor_name`, `ctrib_emp`,
+  `ctrib_city`, `recipient_naml`, so no LIKE scan ever runs; each field
+  needs 3+ characters; words within a field are ANDed. `recipient_naml`
+  is the cover page's `FILER_NAML`, copied onto each gift at load.
+- Amount and date ranges are plain predicates; with no text field the
+  query walks `contributions_amount_idx` (amount DESC) and stops at 51.
+- No state totals apply to a search result, so no match rate.
+
+## Lobbying — rule checked 2027-01-01, NOT built (prompts/20-finish-cal-access.md part 5)
+
+Checked on the 2026-12-29 export before writing any code:
+
+- **Registry tables are useless for this cycle.** `LOBBYIST_FIRM1/2/3_CD`,
+  `LOBBYIST_EMPLOYER1/2/3_CD`, `LOBBYIST_FIRM_EMPLOYER*`, `*_LOBBYIST*`:
+  every row carries `SESSION_ID = 1999` (1,730 employer rows, 256 firm
+  rows). Firms, employers and lobbyists for 2023-2024 have to come from
+  the disclosure cover pages instead: `CVR_LOBBY_DISCLOSURE_CD` with
+  `ENTITY_CD` FRM (firm, Form 625), LEM (employer, Form 635), LBY
+  (lobbyist, Form 615), LCO/OTH (Form 645 payers). In-cycle cover pages
+  by `RPT_DATE`: 34,057 F635, 11,312 + 7,582 F615, 3,900 F625, ~600 F645.
+- **Who paid whom** is `LPAY_CD`: `F625P2` (a firm reporting payments
+  received from each employer, 496,030 rows all-time) and `F635P3B` (an
+  employer reporting payments made to each firm, 373,866). `PER_TOTAL` is
+  this period only and equals `FEES_AMT + REIMB_AMT + ADVAN_AMT` on
+  860,252 of 869,765 rows (98.9%); `CUM_TOTAL` is session-to-date and must
+  never be summed. In cycle, winning amendment: 64,470 rows on 30,503
+  filings, per-period total $1,171,258,239.42.
+- **Amendments:** winner = `MAX(AMEND_ID)` per `FILING_ID`, a full
+  restatement, never a delta. Of 29,592 amended filings in `LPAY_CD`, the
+  latest amendment is identical to the original in 21,382, has at least as
+  many rows in 28,699, fewer in 893 (rows withdrawn). Same rule as gifts,
+  independently confirmed here.
+- **MEMO_CODE** in `LPAY_CD` is not the gift-table flag: values are NULL
+  (779,870), 'N' (79,550), 'Y' (10,357) and a handful of stray numbers;
+  no 'X'. Meaning of 'Y' (memo entry, not a payment?) must be read from the
+  Form 625/635 instructions before any row is dropped. Not yet done.
+- **Check to run when built:** the same money is reported twice, by the
+  firm (F625P2) and by the employer (F635P3B); matching those two
+  statements per (employer, firm, period) is the match rate for this
+  section. The id columns to match on (`EMPLR_ID` on F625P2; which column
+  names the firm on F635P3B) still need confirming against the codebook.
+- **Separate-agent check:** not done; required by the brief before this
+  section ships.
+

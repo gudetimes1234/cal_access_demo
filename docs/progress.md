@@ -189,3 +189,16 @@ with election "1900-01-01"; ~55 with number + place but no election date
 synonyms ("STATE", "CALIFORNIA", "STATE OF CALIFORNIA") that form their
 own groups next to "Statewide" (Props 36, 5, 4).
 
+### Part 4: advanced search. Done. /search. Full rebuild 4 m 49 s.
+File grew 625 MB -> 1,156 MB (gift_fts trigram over four columns). Local
+timings on the rebuilt file, 50 largest: employer+recipient 19 ms,
+employer "google" 8 ms, city "los angeles" 89 ms, donor "smith" 12 ms,
+employer "retired" 33 ms, amount+date only 3 ms. Live timings: see the
+final report. No state totals apply; no match rate.
+
+### Part 5: lobbying. Rule checked and written (docs/rules.md "Lobbying"),
+NOT built. Registry tables are 1999-session only; LPAY amendments are full
+restatements (confirmed on 29,592 amended filings); the F625P2 vs F635P3B
+cross-check is the match rate to run. Not started: the section SQL, pages,
+the separate-agent check.
+
