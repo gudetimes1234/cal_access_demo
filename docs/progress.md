@@ -21,9 +21,15 @@ section each in worktrees; a different agent checks each builder's numbers.
 - `section/candidates` — 12,003 candidate-committee links, 20,681 candidates. Checker CONFIRMED (1 checker-packet wording fix applied; one line wired into /candidates/:id at merge time: the shared filing-history component).
 - `section/late-filings` — 86,156 F497, 6,031 F496, 2,447 F498 rows, /late + a LiveComponent block on the committee page. Checker CONFIRMED every numeric claim independently, no fixes needed.
 
-## Running
-- `section/money-out` — building (EXPN_CD spending, Schedule D, SMRY_CD cash on hand).
-- Full rebuild of priv/data/calaccess.sqlite3 with candidates + filing-history + late-filings running in the background (pid 923214).
+## Done (merged to main), continued
+- `section/money-out` — 513,749 spending rows (99.99% match vs SMRY_CD across all
+  12,541 filings), 312,300 contributions-made rows (99.49% match across 7,658
+  filings), 14,494 cash-on-hand rows. Checker CONFIRMED the data; found two wrong
+  dollar figures in the builder's own docs (not the data) for one example, fixed
+  before merge.
+
+All 4 sections from this epic's first wave are merged, rebuilt (file 622.1 MB) and
+being redeployed.
 
 Each builder writes docs/rules.md (its rule), docs/sections/<name>-checks.md (checker packet) and fixture rows.
 Deployed and verified live on https://cal-access-demo.fly.dev 2027-01-01: /status shows
