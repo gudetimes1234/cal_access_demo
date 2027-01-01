@@ -296,4 +296,4 @@ Gift match rate on the current file: 10,387 (filing, schedule) pairs on
 8,937 distinct filings; 10,382 exact (99.95%); 5 filings miss, $7,329.00
 off in total.
 
-Gallery: see the run recorded below this line when it finishes.
+Gallery (screenshot-gallery branch 23ac5d8): 135 states: 135 passed, 0 failed, 0 look wrong, 0 couldn't capture. First run found one app bug (long donor names not shortened on the home lists), fixed in 56a3f4e.
