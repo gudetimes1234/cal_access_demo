@@ -118,7 +118,7 @@ defmodule Mix.Tasks.Calaccess.DuckdbIngest do
 
     duckdb!(
       duckdb_file,
-      priv_sql("02_classify_and_load.sql"),
+      [priv_sql("02_classify.sql"), priv_sql("03_load_postgres.sql")],
       %{
         "parquet_dir" => parquet_dir,
         "run_label" => run_label,
@@ -259,7 +259,9 @@ defmodule Mix.Tasks.Calaccess.DuckdbIngest do
       )
   end
 
-  defp duckdb!(duckdb_file, sql_file, vars, memory_limit, threads, label) do
+  defp duckdb!(duckdb_file, sql_files, vars, memory_limit, threads, label) do
+    reads = sql_files |> List.wrap() |> Enum.map_join("\n", &".read #{&1}")
+
     set_vars =
       Enum.map_join(vars, "\n", fn {k, v} -> "SET VARIABLE #{k} = #{sql_quote(v)};" end)
 
@@ -267,7 +269,7 @@ defmodule Mix.Tasks.Calaccess.DuckdbIngest do
     SET memory_limit = '#{memory_limit}';
     SET threads = #{threads};
     #{set_vars}
-    .read #{sql_file}
+    #{reads}
     """
 
     Mix.shell().info(

@@ -44,3 +44,6 @@ npm-debug.log
 # Benchmark scratch data (extracted TSVs, Parquet, DuckDB files, PG volume)
 /bench/zip-bench/data/
 /bench/zip-bench/pg/
+
+# Built SQLite datastore: never committed, copied into the Docker image.
+/priv/data/
