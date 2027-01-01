@@ -33,7 +33,8 @@ defmodule CalAccessWeb.Endpoint do
     socket "/phoenix/live_reload/socket", Phoenix.LiveReloader.Socket
     plug Phoenix.LiveReloader
     plug Phoenix.CodeReloader
-    plug Phoenix.Ecto.CheckRepoStatus, otp_app: :cal_access
+    # No Phoenix.Ecto.CheckRepoStatus: the SQLite file is read-only and has
+    # no migrations, so that plug would only log a failed CREATE TABLE.
   end
 
   plug Phoenix.LiveDashboard.RequestLogger,
