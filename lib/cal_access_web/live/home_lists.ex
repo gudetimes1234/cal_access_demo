@@ -55,7 +55,7 @@ defmodule CalAccessWeb.HomeLists do
         </h2>
         <ol class="list-decimal list-inside text-sm space-y-1">
           <li :for={d <- @donors}>
-            <.link navigate={~p"/donors/#{d.id}"} class="link">{d.name}</.link>
+            <.link navigate={~p"/donors/#{d.id}"} class="link" title={d.name}>{shorten(d.name)}</.link>
             <span class="opacity-70">· {d.city}</span> · {money(d.total)}
           </li>
         </ol>
@@ -82,9 +82,11 @@ defmodule CalAccessWeb.HomeLists do
           <li :for={g <- @gifts}>
             {money(g.amount)} on {g.rcpt_date} from
             <%= if g.donor_group_id do %>
-              <.link navigate={~p"/donors/#{g.donor_group_id}"} class="link">{g.donor_name}</.link>
+              <.link navigate={~p"/donors/#{g.donor_group_id}"} class="link" title={g.donor_name}>{shorten(
+                g.donor_name
+              )}</.link>
             <% else %>
-              {g.donor_name}
+              {shorten(g.donor_name)}
             <% end %>
             to
             <%= if g.recipient_filer_id do %>
