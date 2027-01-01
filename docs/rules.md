@@ -210,3 +210,78 @@ not duplicated here.
   address, phone or email columns.
 - **Never:** 497 amounts are never added to a committee's gift subtotal
   (`CalAccess.Filers`) -- every page labels the overlap explicitly.
+## Money out (spending, contributions made, cash on hand) — built 2026-12-31
+
+- **Tables:** `expenditures` (Schedule E "payments made" and Schedule G
+  "payments by agent"), `contributions_made` (Schedule D), `cash_on_hand`
+  (Summary Page lines 5/11/12/15/16), all from `EXPN_CD` / `SMRY_CD`.
+- **Never joins `filings`:** that table holds only filings that had a gift,
+  and 3,723 of 11,719 in-cycle spending filings (31.8%) have no gift at all
+  (checked against the cover-page universe below). The filing set is
+  derived straight from `CVR_CAMPAIGN_DISCLOSURE_CD` (Form 460/450/461/465
+  only), winner = MAX(amend_id) over ALL of a filing's cover rows before
+  any other filter -- the same rule `02_classify.sql` uses for RCPT's
+  `rcpt_winner`, just applied to CVR's own amend sequence.
+- **EXPN_CD's own amendments are superseding, not a diff.** Checked filing
+  3157071 (amend 0 through amend 12): each amendment resubmits ALL of the
+  filing's Schedule D/E/G rows plus whatever changed (E row count/sum held
+  steady for 5 amendments in a row, then jumped -- it never shrank or
+  showed a partial diff). Winner = MAX(amend_id) over ALL of a filing's
+  `EXPN_CD` rows (its own amend sequence, not the cover's -- `EXPN_CD` has
+  no `FILER_ID`, so the cover is only joined in afterward for `filer_id`;
+  the two sequences agree for 154,382 of 154,508 filings that have both,
+  99.9%).
+- **Cycle scope is the FILING's reporting period, not the row's own
+  date.** 59.6% of Schedule E rows across all years (checked 2026-12-31)
+  have a blank `EXPN_DATE` even though the amount and filing are known --
+  including all 8 rows of the hand-verified filing 2827541/1. Filtering by
+  row date would load $0 for that filing despite its Schedule E Summary
+  Line 1 being $1,762.95; instead a filing counts if `FROM_DATE`/`THRU_DATE`
+  overlaps 2023-2024 at all, and every row of that filing's winning
+  amendment counts regardless of whether its own date is blank (Schedule D
+  only has 10 blank dates out of 5.4M rows, so this mostly affects E/G).
+- **MEMO_CODE = 'X' rows are excluded** from the spending/contributions-made
+  sums on both schedules -- checked directly on Schedule E (filing 591479
+  amend 0: `MEMO_REFNO`/`BAKREF_TID` point a memo row at an already-counted
+  parent transaction, several `AMOUNT`s NULL) -- the same sub-itemization
+  pattern the gift pipeline excludes on RCPT, confirmed independently here
+  rather than assumed. The rare `'Y'`/`'S'`/`'y'` codes (471 rows total
+  across D+E) have no meaning in the form text and are excluded too rather
+  than guessed at.
+- **Schedule G ("payments by agent") is never added to the spending sum.**
+  The Form 460 instructions: "you may disclose the subvendor payments on
+  Schedule E or Schedule G" -- i.e. the same payment can legally appear on
+  either, never both required, so summing both risks double-counting (1.05M
+  of 1.45M G rows carry `G_FROM_E_F = 'E'`, meaning they are explicitly a
+  breakdown of an E row). G rows are loaded and shown on the page, never
+  summed.
+- **Check against SMRY_CD, across every loaded filing:**
+  - **Schedule E:** our itemized sum (schedule='E') vs `SMRY_CD`
+    `FORM_TYPE='E' LINE_ITEM='1'` ("Payments made this period of $100 or
+    more"). 12,541 filings loaded; 12,535 have a matching SMRY row; 12,534
+    exact to the cent (**99.99%**). 6 filings have no SMRY Schedule E row
+    at all (shown with no SMRY comparison, never a silent $0). The one
+    remaining mismatch (filing 2998162, $1,140.56) was not tracked down
+    further -- reported, not forced.
+  - **Schedule D:** our sum (`contributions_made`) vs `SMRY_CD`
+    `FORM_TYPE='D' LINE_ITEM='1'`. 7,658 filings loaded; 7,644 compared;
+    7,605 exact (**99.49%**). The ten biggest misses are all the same
+    pattern: a committee whose Schedule D rows are ALL (or nearly all)
+    `MEMO_CODE='X'`, where the committee's own Line 1 total still counts
+    them (e.g. filing 2883627: our sum $250,000.00 vs their $4,126,430.08 --
+    every row but one is memo'd). This is the opposite of what Schedule
+    E's memo convention means, and is NOT applied consistently by filers:
+    filing 2969193's 24 memo'd D rows are correctly excluded from a Line 1
+    of $0. Kept the single Schedule-E-consistent rule (exclude `'X'`) on
+    both schedules rather than special-casing D to chase the match rate --
+    the mismatches are filer inconsistency, not an ingest bug.
+  - Never sum ending cash (Line 16) across filings; never add
+    AMOUNT_A ("this period") to AMOUNT_B ("calendar year") on lines 5/11.
+
+**Checker note (2027-01-01):** an independent checker could not reproduce
+the exact 11,719-filing count for the CVR-derived spending filing set (got
+12,675 using its own re-derivation of the rule); the match rate (31.8% vs
+its 32.1%) and the structural conclusion -- that joining `filings` would
+silently drop a large minority of spending filings -- both held up. Left as
+an open, low-materiality discrepancy rather than re-chased to an exact
+match, since it doesn't affect any loaded row or any of the checked totals.
