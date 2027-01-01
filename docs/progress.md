@@ -177,3 +177,15 @@ Row buckets: 1,144,859 loaded by filing period, 2,732 by gift date, 160
 flagged "may be a typo"; 13,043,659 rows dropped because their filing's
 period is outside the cycle. Rejected rows unchanged at 1,135.
 
+### Part 3: ballot measures. Done. /measures, section rebuild 3 s.
+127 links on 86 committees; 20 groups; 91 under "Other measures"; 67
+marked hard to decide. No totals per measure. No state per-measure totals
+exist in the export, so no match rate. The 20 hard groupings for the user
+are the first 20 rows of
+`SELECT * FROM ballot_measure_links WHERE hard_to_decide IS NOT NULL
+ ORDER BY hard_to_decide, bal_num`, summarised: 4 rows of filer 1268914
+with election "1900-01-01"; ~55 with number + place but no election date
+(Props 1, 2, 27, 30, 31, 32, 33, 34, 35, 36 and locals); 3 statewide
+synonyms ("STATE", "CALIFORNIA", "STATE OF CALIFORNIA") that form their
+own groups next to "Statewide" (Props 36, 5, 4).
+

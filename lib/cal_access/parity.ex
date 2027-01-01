@@ -70,7 +70,12 @@ defmodule CalAccess.Parity do
             "also still used internally to flag possible-duplicate gifts"
           ),
           row("Late independent expenditures received (Form 498)", "S498_CD", :built, nil),
-          row("Ballot measures — for/against, totals", "BALLOT_MEASURES_CD", :not_built, nil),
+          row(
+            "Ballot measures — for/against committees",
+            "CVR_CAMPAIGN_DISCLOSURE_CD cover-page fields (BALLOT_MEASURES_CD ends in 2006)",
+            :built,
+            "grouped only on number + place + election; no totals per measure; not yet checked against official filings"
+          ),
           row(
             "Major donors, slate mailers, parties",
             "same filer tables, different FILER_TO_FILER_TYPE_CD",

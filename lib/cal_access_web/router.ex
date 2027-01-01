@@ -34,6 +34,10 @@ defmodule CalAccessWeb.Router do
     # -- late_filings --
     live "/late", LateFilingsLive, :index
     # -- end late_filings --
+
+    # -- ballot_measures --
+    live "/measures", BallotMeasuresLive, :index
+    # -- end ballot_measures --
   end
 
   # Other scopes may use custom stacks.

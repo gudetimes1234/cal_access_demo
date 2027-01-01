@@ -350,3 +350,29 @@ match, since it doesn't affect any loaded row or any of the checked totals.
   2883627 (reported $4,126,430.08, 42 rows, match) are the two fixture
   cases.
 
+## Ballot measures — built 2027-01-01 (prompts/20-finish-cal-access.md part 3)
+
+- Source: the committee's own cover page (`CVR_CAMPAIGN_DISCLOSURE_CD`
+  `BAL_NUM`, `BAL_NAME`, `BAL_JURIS`, `SUP_OPP_CD`, `ELECT_DATE`) on
+  filings we load gifts from, winning amendment only (the one
+  `sq.filings` holds). `BALLOT_MEASURES_CD` is unusable for this cycle:
+  109 rows, elections 2003-2006, zero after. `BAL_ID` is blank on every
+  row we load (0 of 219), so there is no state-assigned key to group on.
+- Table `ballot_measure_links`: one row per distinct (committee, number,
+  name, place, stance, election) as written. 127 on the 2026-12-29 export
+  (219 cover rows, 86 committees).
+- Grouping (`group_key`): only when number, place and election are all
+  present and clear. Number = 1-3 letters or digits after trimming; place
+  = compared case- and whitespace-folded, nothing else (so "Statewide",
+  "STATE" and "California" are three groups, not one, and each is marked
+  "place is a statewide synonym" for a human); election = present and
+  inside the cycle. Never by number alone; never by name similarity.
+  Result: 20 groups; 91 links under "Other measures", exactly as written;
+  67 carry a `hard_to_decide` reason (the 20 the user asked for are the
+  first 20 of that list, docs/progress.md).
+- Never a total per measure: one committee can name several measures
+  (filer 1268914 names four), so adding committees' gifts would count
+  money twice. The page links to each committee instead.
+- State totals to compare against: none exist per measure in the export,
+  so no match rate. "Not yet checked against official filings."
+

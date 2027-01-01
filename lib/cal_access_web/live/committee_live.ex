@@ -115,6 +115,7 @@ defmodule CalAccessWeb.CommitteeLive do
       )
       |> assign(:cash_on_hand, MoneyOut.cash_on_hand(filer_id, cash_on_hand_page))
       |> assign(:schedule_d_totals, MoneyOut.schedule_d_totals(filer_id))
+      |> assign(:measures, CalAccess.BallotMeasures.for_filer(filer_id))
     rescue
       e ->
         require Logger
@@ -125,6 +126,7 @@ defmodule CalAccessWeb.CommitteeLive do
         |> assign(:contributions_made, nil)
         |> assign(:cash_on_hand, nil)
         |> assign(:schedule_d_totals, [])
+        |> assign(:measures, [])
     end
   end
 
@@ -169,6 +171,23 @@ defmodule CalAccessWeb.CommitteeLive do
           <.link navigate={~p"/candidates/#{@controlling_candidate.filer_id}"} class="link">
             {@controlling_candidate.name}
           </.link>
+        </div>
+      </div>
+
+      <div :if={@measures != []} class="text-sm border rounded p-3 space-y-1" id="committee-measures">
+        <div class="font-medium">Ballot measures this committee named on its cover pages</div>
+        <ul class="list-disc list-inside">
+          <li :for={m <- @measures}>
+            <span :if={m.number}>No. {m.number} · </span>“{m.name || "(no name given)"}”<span :if={
+              m.place
+            }> · {m.place}</span>
+            <span :if={m.election}> · election {m.election}</span>
+            — {m.stance}
+          </li>
+        </ul>
+        <div class="opacity-70">
+          As written by the committee.
+          <.link navigate={~p"/measures"} class="link">All measures</.link>
         </div>
       </div>
 
