@@ -10,11 +10,16 @@ section each in worktrees; a different agent checks each builder's numbers.
   `filer_xrefs` tables, `CalAccess.Paging`, `money/1` formatting,
   docs/sections.md (the builder contract), docs/decisions.md.
 
-## Running
-- (none yet)
+## Running (started 2026-12-31 evening, four Sonnet builders in parallel, one worktree + branch each)
+- `section/candidates` — /candidates, /candidates/:id via FILER_LINKS_CD (12011 / -12011)
+- `section/money-out` — EXPN_CD spending + Schedule D contributions made + SMRY_CD cash on hand, on the committee page
+- `section/filing-history` — every filing per filer (all years if < 150 MB), /filings/:id + committee block
+- `section/late-filings` — S497/S496/S498, /late + committee block
+Each builder writes docs/rules.md (its rule), docs/sections/<name>-checks.md (checker packet) and fixture rows.
+Next for the lead: a different agent checks each builder's numbers from the rule + raw data, then merge gate (docs/sections.md), full rebuild, deploy, /status.
 
 ## Parked
-- (none yet)
+- **Every year back to 1999** — estimate only, per the brief (docs/decisions.md #5): the file would pass 2 GB.
 
 ## How to continue
 1. `git log --oneline -20` and `git worktree list` for in-flight branches.
