@@ -53,7 +53,9 @@ legacy xref id that maps to it) — labeled "Itemized gifts we loaded,
    — page 1 (cover page), "Committee controlled by candidate" box — should
    print **LETICIA CASTILLO**.
 2. **Committee filer 1458131** (BRUCE-LANE FOR ASSEMBLY 2024), controlling
-   candidate filer 1439276 (KRISTIE BRUCE-LANE), session 2023, active link.
+   candidate filer 1439276 (KRISTIE BRUCE-LANE), session 2023, terminated
+   2025-01-18 link (`TERMINATION_DT` is set, so per this section's own rule
+   this is terminated, not active).
    PDF: https://cal-access.sos.ca.gov/PDFGen/pdfgen.prg?filingid=2971166&amendid=0
    — page 1 (cover page), "Committee controlled by candidate" box — should
    print **KRISTIE BRUCE-LANE**.
