@@ -13,11 +13,10 @@ defmodule CalAccessWeb.ErrorHTML do
   #   * lib/cal_access_web/controllers/error_html/404.html.heex
   #   * lib/cal_access_web/controllers/error_html/500.html.heex
   #
-  # embed_templates "error_html/*"
+  embed_templates "error_html/*"
 
-  # The default is to render a plain text page based on
-  # the template name. For example, "404.html" becomes
-  # "Not Found".
+  # Anything without its own template (403, 422...) stays a plain status
+  # line -- never a stack trace or a file path.
   def render(template, _assigns) do
     Phoenix.Controller.status_message_from_template(template)
   end

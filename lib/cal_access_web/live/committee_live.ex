@@ -170,6 +170,30 @@ defmodule CalAccessWeb.CommitteeLive do
         </div>
       </div>
 
+      <nav id="committee-summary" class="text-sm border rounded p-3 space-y-1">
+        <div class="font-medium">On this page</div>
+        <div class="flex flex-wrap gap-x-4 gap-y-1">
+          <a :if={@spending} href="#committee-spending" class="link">
+            Spending ({@spending.total_count})
+          </a>
+          <a :if={@contributions_made} href="#committee-contributions-made" class="link">
+            Contributions made ({@contributions_made.total_count})
+          </a>
+          <a :if={@cash_on_hand} href="#committee-cash-on-hand" class="link">
+            Cash on hand ({@cash_on_hand.total_count} filings)
+          </a>
+          <a href="#committee-filings" class="link">Filings ({@c.filings.total_count})</a>
+          <a href="#committee-gifts" class="link">Itemized gifts ({@c.gifts.total_clean_count})</a>
+          <a href="#committee-filing-history" class="link">
+            Filing history ({@filing_history.total_count})
+          </a>
+          <a href="#committee-late-filings" class="link">Late filings</a>
+        </div>
+        <div class="opacity-70">
+          10 rows per section; use the page links under each section for more.
+        </div>
+      </nav>
+
       <section id="committee-spending" class="space-y-3">
         {render_spending(assigns)}
       </section>
@@ -210,16 +234,7 @@ defmodule CalAccessWeb.CommitteeLive do
           <div :if={!f.smry} class="opacity-70">No SMRY totals reported for this filing</div>
         </div>
 
-        <div :if={@c.filings.total_pages > 1} class="flex gap-2 text-sm">
-          <button
-            :for={p <- 1..@c.filings.total_pages}
-            phx-click="filings_page"
-            phx-value-page={p}
-            class={["link", p == @c.filings.page && "font-bold"]}
-          >
-            {p}
-          </button>
-        </div>
+        <.pager page={@c.filings.page} total_pages={@c.filings.total_pages} event="filings_page" />
       </section>
 
       <section id="committee-gifts" class="space-y-3">
@@ -252,16 +267,7 @@ defmodule CalAccessWeb.CommitteeLive do
           </ul>
         </div>
 
-        <div :if={@c.gifts.total_pages > 1} class="flex gap-2 text-sm flex-wrap">
-          <button
-            :for={p <- 1..@c.gifts.total_pages}
-            phx-click="gifts_page"
-            phx-value-page={p}
-            class={["link", p == @c.gifts.page && "font-bold"]}
-          >
-            {p}
-          </button>
-        </div>
+        <.pager page={@c.gifts.page} total_pages={@c.gifts.total_pages} event="gifts_page" />
       </section>
 
       <section id="committee-filing-history" class="space-y-3">
@@ -307,16 +313,7 @@ defmodule CalAccessWeb.CommitteeLive do
         </li>
       </ul>
 
-      <div :if={@spending.total_pages > 1} class="flex gap-2 text-sm flex-wrap">
-        <button
-          :for={p <- 1..@spending.total_pages}
-          phx-click="spending_page"
-          phx-value-page={p}
-          class={["link", p == @spending.page && "font-bold"]}
-        >
-          {p}
-        </button>
-      </div>
+      <.pager page={@spending.page} total_pages={@spending.total_pages} event="spending_page" />
 
       <div :if={@spending.agent_rows != []} class="space-y-1">
         <div class="text-sm font-medium opacity-70">
@@ -359,16 +356,11 @@ defmodule CalAccessWeb.CommitteeLive do
         </li>
       </ul>
 
-      <div :if={@contributions_made.total_pages > 1} class="flex gap-2 text-sm flex-wrap">
-        <button
-          :for={p <- 1..@contributions_made.total_pages}
-          phx-click="contributions_made_page"
-          phx-value-page={p}
-          class={["link", p == @contributions_made.page && "font-bold"]}
-        >
-          {p}
-        </button>
-      </div>
+      <.pager
+        page={@contributions_made.page}
+        total_pages={@contributions_made.total_pages}
+        event="contributions_made_page"
+      />
     </div>
     """
   end
@@ -409,16 +401,11 @@ defmodule CalAccessWeb.CommitteeLive do
         </div>
       </div>
 
-      <div :if={@cash_on_hand.total_pages > 1} class="flex gap-2 text-sm flex-wrap">
-        <button
-          :for={p <- 1..@cash_on_hand.total_pages}
-          phx-click="cash_on_hand_page"
-          phx-value-page={p}
-          class={["link", p == @cash_on_hand.page && "font-bold"]}
-        >
-          {p}
-        </button>
-      </div>
+      <.pager
+        page={@cash_on_hand.page}
+        total_pages={@cash_on_hand.total_pages}
+        event="cash_on_hand_page"
+      />
     </div>
     """
   end

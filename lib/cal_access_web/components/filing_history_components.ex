@@ -7,6 +7,7 @@ defmodule CalAccessWeb.FilingHistoryComponents do
   only this component and its context module, `CalAccess.FilingHistory`.
   """
   use Phoenix.Component
+  import CalAccessWeb.CoreComponents, only: [pager: 1]
 
   attr :rows, :list, required: true
   attr :paging, :map, required: true
@@ -20,7 +21,25 @@ defmodule CalAccessWeb.FilingHistoryComponents do
         No filings on record.
       </div>
 
-      <table :if={@rows != []} class="text-sm w-full">
+      <%!-- Phones: one card per filing, every column kept (never hidden). --%>
+      <ul :if={@rows != []} class="sm:hidden text-sm space-y-2" id={"#{@id}-cards"}>
+        <li :for={f <- @rows} class="border rounded p-2 space-y-0.5">
+          <div class="font-medium">
+            {f.filing_id}<span :if={f.amend_id > 0}>/{f.amend_id}</span> &middot; {f.form_label}
+          </div>
+          <div>
+            Period: <span :if={f.rpt_start && f.rpt_end}>{f.rpt_start} to {f.rpt_end}</span>
+            <span :if={!f.rpt_start || !f.rpt_end} class="opacity-50">—</span>
+          </div>
+          <div>Filed: {f.rpt_date || f.filing_date || "—"}</div>
+          <div>
+            Latest? {if f.is_latest, do: "yes", else: "no, amended"} &middot;
+            <.link href={f.pdf_url} target="_blank" class="link">PDF</.link>
+          </div>
+        </li>
+      </ul>
+
+      <table :if={@rows != []} class="hidden sm:table text-sm w-full">
         <thead>
           <tr class="text-left opacity-70">
             <th class="pr-3">Filing</th>
@@ -48,16 +67,7 @@ defmodule CalAccessWeb.FilingHistoryComponents do
         </tbody>
       </table>
 
-      <div :if={@paging.total_pages > 1} class="flex gap-2 text-sm flex-wrap">
-        <button
-          :for={p <- 1..@paging.total_pages}
-          phx-click={@page_event}
-          phx-value-page={p}
-          class={["link", p == @paging.page && "font-bold"]}
-        >
-          {p}
-        </button>
-      </div>
+      <.pager page={@paging.page} total_pages={@paging.total_pages} event={@page_event} />
     </div>
     """
   end

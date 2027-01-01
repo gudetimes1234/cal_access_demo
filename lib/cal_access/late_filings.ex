@@ -16,7 +16,9 @@ defmodule CalAccess.LateFilings do
   alias CalAccess.Repo
   alias CalAccess.Search
 
-  @per_page 50
+  # /late lists site-wide; committee-page blocks show 10 like every other section.
+  @per_page 25
+  @committee_per_page 10
 
   @pdf_url_format "https://cal-access.sos.ca.gov/PDFGen/pdfgen.prg?filingid=~s&amendid=~s"
 
@@ -61,7 +63,7 @@ defmodule CalAccess.LateFilings do
     %{rows: [[total_count]]} =
       Repo.query!("SELECT count(*) FROM #{table} WHERE filer_id = ?", [filer_id])
 
-    p = Paging.page(total_count, page, @per_page)
+    p = Paging.page(total_count, page, @committee_per_page)
 
     sql = """
     SELECT * FROM #{table} WHERE filer_id = ?

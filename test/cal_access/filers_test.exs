@@ -30,7 +30,10 @@ defmodule CalAccess.FilersTest do
     {:ok, c} = Filers.committee("1457476")
     dates = Enum.map(c.gifts.clean, & &1.rcpt_date)
     assert dates == Enum.sort(dates, :desc)
-    assert c.gifts.per_page == 50 and c.gifts.total_pages == 1
+    assert c.gifts.per_page == 10
+
+    assert c.gifts.total_pages ==
+             div(c.gifts.total_clean_count + c.gifts.total_flagged_count + 9, 10)
 
     {:ok, late} = Filers.committee("9999999")
     assert late.gifts.total_flagged_count == 1

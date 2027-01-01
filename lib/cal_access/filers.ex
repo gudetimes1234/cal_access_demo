@@ -32,8 +32,8 @@ defmodule CalAccess.Filers do
   alias CalAccess.Repo
   alias CalAccess.Search
 
-  @gifts_per_page 50
-  @filings_per_page 20
+  @gifts_per_page 10
+  @filings_per_page 10
 
   @pdf_url_format "https://cal-access.sos.ca.gov/PDFGen/pdfgen.prg?filingid=~s&amendid=~s"
 
@@ -207,6 +207,7 @@ defmodule CalAccess.Filers do
       page: page,
       per_page: @filings_per_page,
       total_pages: max(ceil_div(total_count, @filings_per_page), 1),
+      total_count: total_count,
       rows: filings
     }
   end

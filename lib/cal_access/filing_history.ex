@@ -27,7 +27,7 @@ defmodule CalAccess.FilingHistory do
   alias CalAccess.Paging
   alias CalAccess.Repo
 
-  @per_page 50
+  @per_page 10
 
   @pdf_url_format "https://cal-access.sos.ca.gov/PDFGen/pdfgen.prg?filingid=~s&amendid=~s"
 

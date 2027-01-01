@@ -31,7 +31,12 @@ defmodule CalAccessWeb.LateFilingsLive do
         "slate_mailer" -> LateFilings.recent_slate_mailer_payments(page)
       end
 
-    assign(socket, :result, result)
+    assign(socket, result: result, failed: false)
+  rescue
+    e ->
+      require Logger
+      Logger.error("late filings failed: #{Exception.message(e)}")
+      assign(socket, result: nil, failed: true)
   end
 
   @impl true
@@ -76,7 +81,12 @@ defmodule CalAccessWeb.LateFilingsLive do
           </button>
         </div>
 
-        {render_tab(assigns)}
+        <div :if={@failed} class="alert alert-warning text-sm" id="late-filings-error">
+          This page did not load. Reload to try again.
+        </div>
+        <%= if !@failed do %>
+          {render_tab(assigns)}
+        <% end %>
       </div>
     </Layouts.app>
     """
@@ -93,7 +103,12 @@ defmodule CalAccessWeb.LateFilingsLive do
         <.link href={c.pdf_url} target="_blank" class="link">PDF</.link>
       </li>
     </ul>
-    <.pager result={@result} />
+    <.pager
+      page={@result.page}
+      total_pages={@result.total_pages}
+      event="page"
+      id="late-filings-pager"
+    />
     """
   end
 
@@ -108,7 +123,12 @@ defmodule CalAccessWeb.LateFilingsLive do
         {e.cand_naml || e.bal_name} — <.link href={e.pdf_url} target="_blank" class="link">PDF</.link>
       </li>
     </ul>
-    <.pager result={@result} />
+    <.pager
+      page={@result.page}
+      total_pages={@result.total_pages}
+      event="page"
+      id="late-filings-pager"
+    />
     """
   end
 
@@ -128,7 +148,12 @@ defmodule CalAccessWeb.LateFilingsLive do
         — <.link href={s.pdf_url} target="_blank" class="link">PDF</.link>
       </li>
     </ul>
-    <.pager result={@result} />
+    <.pager
+      page={@result.page}
+      total_pages={@result.total_pages}
+      event="page"
+      id="late-filings-pager"
+    />
     """
   end
 
@@ -142,23 +167,6 @@ defmodule CalAccessWeb.LateFilingsLive do
     <% else %>
       {@name || "(no cover page)"}
     <% end %>
-    """
-  end
-
-  attr :result, :map, required: true
-
-  defp pager(assigns) do
-    ~H"""
-    <div :if={@result.total_pages > 1} class="flex gap-2 text-sm flex-wrap" id="late-filings-pager">
-      <button
-        :for={p <- 1..@result.total_pages}
-        phx-click="page"
-        phx-value-page={p}
-        class={["link", p == @result.page && "font-bold"]}
-      >
-        {p}
-      </button>
-    </div>
     """
   end
 end

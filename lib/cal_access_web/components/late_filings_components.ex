@@ -11,6 +11,7 @@ defmodule CalAccessWeb.LateFilingsComponents do
   use Phoenix.LiveComponent
 
   import CalAccessWeb.Format, only: [money: 1]
+  import CalAccessWeb.CoreComponents, only: [pager: 1]
 
   alias CalAccess.LateFilings
 
@@ -85,10 +86,10 @@ defmodule CalAccessWeb.LateFilingsComponents do
           </li>
         </ul>
         <.pager
-          :if={@contributions.total_pages > 1}
-          paging={@contributions}
+          page={@contributions.page}
+          total_pages={@contributions.total_pages}
           event="contributions_page"
-          myself={@myself}
+          target={@myself}
         />
       </div>
 
@@ -103,7 +104,7 @@ defmodule CalAccessWeb.LateFilingsComponents do
             <.link href={e.pdf_url} target="_blank" class="link">PDF</.link>
           </li>
         </ul>
-        <.pager :if={@ies.total_pages > 1} paging={@ies} event="ies_page" myself={@myself} />
+        <.pager page={@ies.page} total_pages={@ies.total_pages} event="ies_page" target={@myself} />
       </div>
 
       <div :if={@slate.rows != []} class="space-y-2">
@@ -120,29 +121,14 @@ defmodule CalAccessWeb.LateFilingsComponents do
             — <.link href={s.pdf_url} target="_blank" class="link">PDF</.link>
           </li>
         </ul>
-        <.pager :if={@slate.total_pages > 1} paging={@slate} event="slate_page" myself={@myself} />
+        <.pager
+          page={@slate.page}
+          total_pages={@slate.total_pages}
+          event="slate_page"
+          target={@myself}
+        />
       </div>
     </section>
-    """
-  end
-
-  attr :paging, :map, required: true
-  attr :event, :string, required: true
-  attr :myself, :any, required: true
-
-  defp pager(assigns) do
-    ~H"""
-    <div class="flex gap-2 text-sm flex-wrap">
-      <button
-        :for={p <- 1..@paging.total_pages}
-        phx-click={@event}
-        phx-value-page={p}
-        phx-target={@myself}
-        class={["link", p == @paging.page && "font-bold"]}
-      >
-        {p}
-      </button>
-    </div>
     """
   end
 end

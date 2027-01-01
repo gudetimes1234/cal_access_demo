@@ -22,7 +22,16 @@ defmodule CalAccessWeb.FilingHistoryLive do
   defp load(socket, page) do
     result = FilingHistory.for_filer(socket.assigns.filer_id, page)
     name = FilerRegistry.name(socket.assigns.filer_id)
-    assign(socket, result: result, name: name)
+    assign(socket, result: result, name: name, failed: false)
+  rescue
+    e ->
+      require Logger
+
+      Logger.error(
+        "filing history failed for #{socket.assigns.filer_id}: #{Exception.message(e)}"
+      )
+
+      assign(socket, result: nil, name: nil, failed: true)
   end
 
   @impl true
@@ -30,7 +39,11 @@ defmodule CalAccessWeb.FilingHistoryLive do
     ~H"""
     <Layouts.app flash={@flash}>
       <div class="max-w-4xl mx-auto py-8 space-y-6" id="filing-history-page">
-        <div>
+        <div :if={@failed} class="alert alert-warning text-sm" id="filing-history-error">
+          This page did not load. Reload to try again.
+          <.link navigate={~p"/"} class="link">Back to donor search</.link>
+        </div>
+        <div :if={!@failed}>
           <.link navigate={~p"/committees/#{@filer_id}"} class="link text-sm">
             &larr; back to committee page
           </.link>
@@ -43,7 +56,7 @@ defmodule CalAccessWeb.FilingHistoryLive do
           </div>
         </div>
 
-        <.filing_list rows={@result.rows} paging={@result} />
+        <.filing_list :if={!@failed} rows={@result.rows} paging={@result} />
       </div>
     </Layouts.app>
     """

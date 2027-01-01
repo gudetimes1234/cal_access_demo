@@ -465,6 +465,55 @@ defmodule CalAccessWeb.CoreComponents do
     )
   end
 
+  @doc """
+  Shared pager: First / Prev / "Page X of Y" / Next / Last. Used by every
+  paged section so a committee with 121,000 gifts never renders 12,000
+  page buttons. Renders nothing for a single page.
+  """
+  attr :page, :integer, required: true
+  attr :total_pages, :integer, required: true
+  attr :event, :string, required: true
+  attr :target, :any, default: nil, doc: "phx-target for LiveComponents"
+  attr :id, :string, default: nil
+
+  def pager(assigns) do
+    ~H"""
+    <div :if={@total_pages > 1} class="flex gap-3 items-center text-sm flex-wrap" id={@id}>
+      <button :if={@page > 1} phx-click={@event} phx-value-page={1} phx-target={@target} class="link">
+        First
+      </button>
+      <button
+        :if={@page > 1}
+        phx-click={@event}
+        phx-value-page={@page - 1}
+        phx-target={@target}
+        class="link"
+      >
+        &lsaquo; Prev
+      </button>
+      <span>Page {@page} of {@total_pages}</span>
+      <button
+        :if={@page < @total_pages}
+        phx-click={@event}
+        phx-value-page={@page + 1}
+        phx-target={@target}
+        class="link"
+      >
+        Next &rsaquo;
+      </button>
+      <button
+        :if={@page < @total_pages}
+        phx-click={@event}
+        phx-value-page={@total_pages}
+        phx-target={@target}
+        class="link"
+      >
+        Last
+      </button>
+    </div>
+    """
+  end
+
   def hide(js \\ %JS{}, selector) do
     JS.hide(js,
       to: selector,

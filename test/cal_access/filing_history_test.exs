@@ -7,7 +7,14 @@ defmodule CalAccess.FilingHistoryTest do
     result = FilingHistory.for_filer("1457476")
     assert result.total_count == 35
 
-    rows = Enum.filter(result.rows, &(&1.filing_id == "2827541"))
+    # 10 per page now, so walk every page before filtering.
+    all_rows =
+      Enum.flat_map(1..result.total_pages, fn page ->
+        FilingHistory.for_filer("1457476", page).rows
+      end)
+
+    assert length(all_rows) == 35
+    rows = Enum.filter(all_rows, &(&1.filing_id == "2827541"))
     assert Enum.sort(Enum.map(rows, & &1.amend_id)) == [0, 1]
 
     amend1 = Enum.find(rows, &(&1.amend_id == 1))
@@ -21,10 +28,10 @@ defmodule CalAccess.FilingHistoryTest do
     refute amend0.is_latest
   end
 
-  test "newest filing first, paged 50 per page" do
+  test "newest filing first, paged 10 per page" do
     result = FilingHistory.for_filer("1457476")
-    assert result.per_page == 50
-    assert result.total_pages == 1
+    assert result.per_page == 10
+    assert result.total_pages == 4
 
     dates =
       result.rows

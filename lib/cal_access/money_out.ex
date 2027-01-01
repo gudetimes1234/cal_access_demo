@@ -24,9 +24,9 @@ defmodule CalAccess.MoneyOut do
   alias CalAccess.Search
   alias CalAccess.Paging
 
-  @spending_per_page 50
-  @contributions_per_page 50
-  @cash_per_page 20
+  @spending_per_page 10
+  @contributions_per_page 10
+  @cash_per_page 10
 
   @pdf_url_format "https://cal-access.sos.ca.gov/PDFGen/pdfgen.prg?filingid=~s&amendid=~s"
 
