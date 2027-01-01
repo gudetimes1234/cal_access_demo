@@ -26,7 +26,16 @@ section each in worktrees; a different agent checks each builder's numbers.
 - Full rebuild of priv/data/calaccess.sqlite3 with candidates + filing-history + late-filings running in the background (pid 923214).
 
 Each builder writes docs/rules.md (its rule), docs/sections/<name>-checks.md (checker packet) and fixture rows.
-Next for the lead: deploy this rebuild and update /status (3 of 4 sections in), merge money-out once its checker confirms, rebuild + deploy again.
+Deployed and verified live on https://cal-access-demo.fly.dev 2027-01-01: /status shows
+3 of 4 sections Built; /candidates/1445896 (Castillo) shows her 4 committees and
+Candidate Intention filings; /filings/1287846 (ActBlue) loads its 658-filing history;
+/late shows the Form 497/496/498 feed; /committees/1457476 shows the candidate link,
+filing history and late-filings block, all correctly excluded from the gift subtotal;
+donor search ("frank nelson") still works unchanged.
+
+Next for the lead: money-out checker running (its numbers: 99.99% match on spending vs
+SMRY_CD across all 12,541 filings, 99.49% on contributions made across 7,658, gift
+totals unchanged); merge once confirmed, rebuild + deploy once more, update /status.
 
 ## Parked
 - **Every year back to 1999** — estimate only, per the brief (docs/decisions.md #5): the file would pass 2 GB.
