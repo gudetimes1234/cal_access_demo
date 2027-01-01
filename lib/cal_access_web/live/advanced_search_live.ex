@@ -163,9 +163,21 @@ defmodule CalAccessWeb.AdvancedSearchLive do
                 <span :if={g.flag_label} class="opacity-70">· {g.flag_label}, not counted in any subtotal</span>
               </div>
               <div>
-                {g.donor}<span :if={g.employer}> · {g.employer}</span><span :if={g.city}> · {g.city}<span :if={
-                  g.state
-                }>, {g.state}</span></span>
+                <%= if g.donor_group_id do %>
+                  <.link navigate={~p"/donors/#{g.donor_group_id}"} class="link">{g.donor}</.link>
+                <% else %>
+                  {g.donor}
+                <% end %>
+                <span :if={g.employer}>
+                  ·
+                  <.link navigate={~p"/donors?employer=#{g.employer}"} class="link">{g.employer}</.link>
+                </span>
+                <span :if={g.city}>
+                  ·
+                  <.link navigate={~p"/donors?city=#{g.city}"} class="link">{g.city}</.link><span :if={
+                    g.state
+                  }>, {g.state}</span>
+                </span>
               </div>
               <div>
                 to

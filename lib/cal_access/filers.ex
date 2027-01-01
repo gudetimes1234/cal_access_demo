@@ -91,7 +91,10 @@ defmodule CalAccess.Filers do
 
     rows_sql = """
     SELECT c.amount_cents, c.rcpt_date, c.ctrib_naml, c.ctrib_namf, c.filing_id, c.amend_id,
-           c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period
+           c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period,
+           (SELECT g.id FROM donor_groups g
+             WHERE g.ctrib_naml IS c.ctrib_naml AND g.ctrib_namf IS c.ctrib_namf
+               AND g.ctrib_city IS c.ctrib_city AND g.ctrib_emp IS c.ctrib_emp) AS donor_group_id
     FROM contributions c
     JOIN filings f ON f.filing_id = c.filing_id
     WHERE f.filer_id = ?
@@ -118,7 +121,7 @@ defmodule CalAccess.Filers do
     }
   end
 
-  defp row_to_gift([cents, rcpt_date, naml, namf, filing_id, amend_id, unmatched, dup, typo]) do
+  defp row_to_gift([cents, rcpt_date, naml, namf, filing_id, amend_id, unmatched, dup, typo, gid]) do
     flag_label =
       cond do
         unmatched == 1 -> "unmatched 496"
@@ -131,6 +134,7 @@ defmodule CalAccess.Filers do
       rcpt_date: rcpt_date,
       date_may_be_typo: typo == 1,
       donor: [namf, naml] |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" "),
+      donor_group_id: gid,
       filing_id: filing_id,
       amend_id: amend_id,
       flag_label: flag_label,

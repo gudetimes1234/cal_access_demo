@@ -38,7 +38,10 @@ defmodule CalAccess.AdvancedSearch do
       select = """
       SELECT c.amount_cents, c.rcpt_date, c.donor_name, c.ctrib_emp, c.ctrib_city, c.ctrib_st,
              c.recipient_naml, f.filer_id, c.filing_id, c.amend_id,
-             c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period
+             c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period,
+             (SELECT g.id FROM donor_groups g
+               WHERE g.ctrib_naml IS c.ctrib_naml AND g.ctrib_namf IS c.ctrib_namf
+                 AND g.ctrib_city IS c.ctrib_city AND g.ctrib_emp IS c.ctrib_emp) AS donor_group_id
       """
 
       # Text + amount only: rank through the covering (id, amount) index and
@@ -203,13 +206,15 @@ defmodule CalAccess.AdvancedSearch do
          amend_id,
          unm,
          dup,
-         typo
+         typo,
+         gid
        ]) do
     %{
       amount: CalAccess.Search.cents_to_decimal(cents),
       rcpt_date: date,
       date_may_be_typo: typo == 1,
       donor: donor,
+      donor_group_id: gid,
       employer: emp,
       city: city,
       state: st,

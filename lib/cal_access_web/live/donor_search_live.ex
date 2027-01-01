@@ -164,13 +164,23 @@ defmodule CalAccessWeb.DonorSearchLive do
           >
             <div>
               <div class="font-semibold">
-                {group.namf} {group.naml}
+                <%= if group.group_id do %>
+                  <.link navigate={~p"/donors/#{group.group_id}"} class="link">{group.namf} {group.naml}</.link>
+                <% else %>
+                  {group.namf} {group.naml}
+                <% end %>
                 <span :if={group.ambiguous?} class="text-sm font-normal opacity-70">
                   (same name, may be different people)
                 </span>
               </div>
               <div class="text-sm opacity-70">
-                {group.city} &middot; {group.employer}
+                <.link :if={group.city} navigate={~p"/donors?city=#{group.city}"} class="link">{group.city}</.link>
+                <span :if={group.city && group.employer}>&middot;</span>
+                <.link
+                  :if={group.employer}
+                  navigate={~p"/donors?employer=#{group.employer}"}
+                  class="link"
+                >{group.employer}</.link>
               </div>
             </div>
 

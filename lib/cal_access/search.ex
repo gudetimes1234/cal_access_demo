@@ -126,7 +126,8 @@ defmodule CalAccess.Search do
           namf: namf,
           city: city,
           employer: emp,
-          clean_total: cents_to_decimal(clean_cents)
+          clean_total: cents_to_decimal(clean_cents),
+          group_id: CalAccess.Explore.donor_group_id(naml, namf, city, emp)
         }
       end)
 

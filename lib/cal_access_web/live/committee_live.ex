@@ -281,7 +281,8 @@ defmodule CalAccessWeb.CommitteeLive do
             >
               (may be a typo)
             </span>
-            from {g.donor} — <.link href={g.pdf_url} target="_blank" class="link">PDF</.link>
+            from <.donor_link gift={g} /> —
+            <.link href={g.pdf_url} target="_blank" class="link">PDF</.link>
           </li>
         </ul>
 
@@ -293,7 +294,7 @@ defmodule CalAccessWeb.CommitteeLive do
               <span :if={g.date_may_be_typo} class="opacity-70">
                 (may be a typo)
               </span>
-              from {g.donor} ({g.flag_label}) —
+              from <.donor_link gift={g} /> ({g.flag_label}) —
               <.link href={g.pdf_url} target="_blank" class="link">PDF</.link>
             </li>
           </ul>
@@ -474,4 +475,16 @@ defmodule CalAccessWeb.CommitteeLive do
   # the truth is "we don't have this").
   defp money_or_missing(nil), do: "not reported"
   defp money_or_missing(d), do: money(d)
+
+  attr :gift, :map, required: true
+
+  defp donor_link(assigns) do
+    ~H"""
+    <%= if @gift[:donor_group_id] do %>
+      <.link navigate={~p"/donors/#{@gift.donor_group_id}"} class="link">{@gift.donor}</.link>
+    <% else %>
+      {@gift.donor}
+    <% end %>
+    """
+  end
 end

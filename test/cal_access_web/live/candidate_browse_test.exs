@@ -9,7 +9,9 @@ defmodule CalAccessWeb.CandidateBrowseTest do
     {:ok, page, _} = live(conn, "/candidates?office=ASSEMBLY")
     assert has_element?(page, "#candidate-districts a")
 
-    [district] = CalAccess.Explore.districts("ASSEMBLY") |> Enum.take(1) |> Enum.map(& &1.district)
+    [district] =
+      CalAccess.Explore.districts("ASSEMBLY") |> Enum.take(1) |> Enum.map(& &1.district)
+
     {:ok, page, _} = live(conn, "/candidates?office=ASSEMBLY&district=#{district}")
     assert has_element?(page, "#candidate-people a[href^='/candidates/']")
   end
