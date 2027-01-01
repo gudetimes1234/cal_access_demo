@@ -31,7 +31,11 @@ import topbar from "../vendor/topbar"
 // When the view mounts, send whatever is already in the box.
 const SearchOnConnect = {
   mounted() {
+    // A slow connect can mount twice (long-poll fallback, then websocket);
+    // send the pre-typed text once.
+    if (this.el.dataset.sentOnConnect) return
     if (this.el.value && this.el.value.trim() !== "") {
+      this.el.dataset.sentOnConnect = "1"
       this.pushEvent("search", {q: this.el.value})
     }
   },
