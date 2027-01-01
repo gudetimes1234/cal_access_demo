@@ -1,8 +1,8 @@
 defmodule CalAccess.Ingest.Rules do
   @moduledoc """
-  Pure classification rules. No database calls; unit-testable without
-  Postgres. This is the single source of truth for which bucket names
-  are known, and what each counts toward.
+  Pure classification rules. No database calls. The single source of truth
+  for which bucket names are known and what each counts toward; the DuckDB
+  script priv/duckdb_ingest/02_classify.sql applies them.
   """
 
   @doc """

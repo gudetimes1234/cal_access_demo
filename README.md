@@ -30,58 +30,43 @@ Part of [We Could've Built That](https://wecouldhavebuiltthat.github.io/projects
 
 ## Run it locally
 
-You need Elixir 1.17+ with OTP 26+, Docker (for Postgres), and about 20 GB of
-free disk during the load (1.6 GB zip, 4 GB extracted, 11 GB in Postgres).
+You need Elixir 1.17+ with OTP 26+, plus two command-line tools the build
+uses: [DuckDB](https://duckdb.org/docs/installation/) (`duckdb`) and
+`sqlite3`. No database server. About 12 GB of free disk during the build
+(1.6 GB zip, 5 GB of Parquet, scratch), 311 MB afterwards.
 
 ```sh
 git clone https://github.com/gudetimes1234/cal_access_demo.git
 cd cal_access_demo
-docker compose up -d        # Postgres 17 on localhost:5432, user/password postgres
-mix setup                   # deps, database, assets
+mix setup                   # deps and assets
 ```
 
-### Load the data
+### Build the data (one command)
 
 ```sh
-mix calaccess.extract_tables --zip /path/to/dbwebexport.zip   # once per zip checksum, ~90s, all 80 tables
-mix calaccess.duckdb_ingest --zip /path/to/dbwebexport.zip --skip-convert  # classify + load, ~2 min
+curl -LO https://campaignfinance.cdn.sos.ca.gov/dbwebexport.zip   # 1.6 GB, skip if you have it
+mix calaccess.build_sqlite --zip dbwebexport.zip
 ```
 
-`extract_tables` reads the whole export zip exactly once per SHA-256 and
-converts every `.TSV` table to Parquet in `tmp/parquet-lake/<sha256>/` (a
-second run against the same zip is a no-op — delete that directory's
-`_SUCCESS` marker to force it again). `duckdb_ingest` then classifies the two
-tables the site actually uses (`RCPT_CD`, `CVR_CAMPAIGN_DISCLOSURE_CD`) with
-the exact same counting rules as the Postgres path below, and loads only the
-`loaded` rows into Postgres with `COPY`. Together these take **about 3
-minutes**, verified row-by-row against the original Postgres pipeline (zero
-diffs on every shared column of both `filings` and `contributions`). A future
-page that needs another table (`EXPN_CD`, `FILER_LINKS_CD`, ...) reads it
-straight out of the same lake — the zip is never touched again.
+This reads the whole export zip once per SHA-256 into Parquet
+(`tmp/parquet-lake/<sha256>/`, all 80 tables, a no-op the second time),
+classifies `RCPT_CD`/`CVR_CAMPAIGN_DISCLOSURE_CD` in DuckDB, and writes one
+read-only SQLite file, `priv/data/calaccess.sqlite3`, with the loaded gifts,
+their filings, each filing's reported Schedule A/C totals from `SMRY_CD`, an
+FTS5 trigram index over donor names, and a `meta` table with the data-as-of
+date and every row count. **About 2.5 minutes** on a laptop; it prints the
+time per step and the counts at the end. The file is git-ignored; the Docker
+image copies it in.
 
-The original path still exists and is what produced the numbers below; it's
-the one with an hour-long track record, kept as the comparison baseline until
-more of the site is moved onto the lake:
-
-```sh
-mix calaccess.ingest --cycle 2023-2024
-```
-
-This downloads the 1.6 GB export zip into `tmp/calaccess/` (or pass
-`--zip /path/to/dbwebexport.zip` if you already have it), extracts the two
-files it needs, loads them into staging tables, resolves amendments, classifies
-every row and activates the run. **It takes 1–3 hours** on this machine
-(1:21:07 and 2:56:38 logged for two runs, 1:20:28 for a fresh clone — none
-measured in isolation, each overlapped with another ingest running at the same
-time), almost all of it in Postgres.
-
-When it finishes it prints a report. For the export dated 2026-12-29 (SHA-256
-`d87ea426…541d`) the active run holds **1,147,580 gifts totalling
-$1,634,253,739.17**, of which 304 gifts worth $3,665,474.68 are flagged as
-uncertain and excluded from subtotals. 164 lines (162 in `RCPT_CD`, 2 in
-`CVR_CAMPAIGN_DISCLOSURE_CD`) are dropped before either pipeline sees them --
-each contains a literal NUL byte, which Postgres can't store in a text
-column. Of those, 5 gift lines fall in the 2023-2024 cycle, totalling $730.00.
+For the export dated 2026-12-29 (SHA-256 `d87ea426…541d`) the file holds
+**1,147,580 gifts totalling $1,634,253,739.17**, of which 304 gifts worth
+$3,665,474.68 are flagged as uncertain and excluded from subtotals. This
+matches the original Postgres pipeline row for row (zero differences in both
+directions on every column of `contributions` and `filings`, and identical
+results for ten searches). 164 lines (162 in `RCPT_CD`, 2 in
+`CVR_CAMPAIGN_DISCLOSURE_CD`) are dropped before classification -- each
+contains a literal NUL byte. Of those, 5 gift lines fall in the 2023-2024
+cycle, totalling $730.00.
 
 **Accuracy check:** one filing -- 2827541, amendment 1 -- has been checked by
 hand against its own PDF. All 30 gifts matched, and its reported Schedule A
@@ -89,18 +74,15 @@ and Schedule C totals on the committee page matched `SMRY_CD` exactly
 ($5,595.91 monetary, $4,897.00 nonmonetary, $10,492.91 combined). That is one
 filing, not the whole dataset -- nothing else here has been hand-verified yet.
 
-### Search
+### Run the site (one command)
 
 ```sh
 mix phx.server
 ```
 
-Open <http://localhost:4000>. Set `PORT=4010` if 4000 is taken.
-
-### Point at a different database
-
-`config/dev.exs` reads the standard `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`
-and `PGDATABASE` variables; the defaults match `docker-compose.yml`.
+Open <http://localhost:4000>. Set `PORT=4010` if 4000 is taken. Point at a
+different file with `CALACCESS_DB=/path/to/calaccess.sqlite3`. The app opens
+the file read-only; nothing it does can change the data.
 
 ## Tests
 
@@ -108,24 +90,31 @@ and `PGDATABASE` variables; the defaults match `docker-compose.yml`.
 mix test
 ```
 
+`mix test` first builds a small fixture (`tmp/test_fixture.sqlite3`) from the
+real schema and filing 2827541's hand-checked gifts, so the suite needs the
+`sqlite3` CLI but no server.
+
 ## Layout
 
 | Path | What |
 |---|---|
-| `lib/cal_access/ingest/` | Postgres ingest: staging COPY, amendment resolution, bucket rules, count invariants |
-| `lib/cal_access/search.ex` | The search query |
-| `lib/cal_access_web/live/donor_search_live.ex` | The one page |
-| `lib/mix/tasks/calaccess.duckdb_ingest.ex`, `priv/duckdb_ingest/` | DuckDB classification spike (same rules, ~1 minute) |
+| `lib/mix/tasks/calaccess.build_sqlite.ex` | The one build command |
+| `lib/mix/tasks/calaccess.extract_tables.ex` | Zip -> Parquet, every table, once per checksum |
+| `priv/duckdb_ingest/02_classify.sql` | The counting rules: amendment resolution, buckets, Form 496 handling, count invariants |
+| `priv/duckdb_ingest/03_load_sqlite.sql`, `priv/sqlite/` | Writing the SQLite file, its schema, indexes and FTS |
+| `lib/cal_access/ingest/rules.ex` | Cycle ranges, bucket names and the Form 496 decision table, with tests |
+| `lib/cal_access/search.ex`, `lib/cal_access/filers.ex` | The search and committee-page queries |
+| `lib/cal_access_web/live/` | The two pages |
 | `bench/zip-bench/` | Zip-to-searchable timing harness and measured results |
 | `prompts/` | The briefs that drove each stage |
 | `docs/` | Design notes |
 
 ## Privacy
 
-The export's phone, fax and email columns are dropped before staging. The
-final tables keep only each donor's name, city, state, employer and occupation.
-Raw rejected lines are never written to the reject log, only the line number,
-column and reason.
+The SQLite file keeps only each donor's name, city, state, employer and
+occupation -- no street addresses, phone, fax or email columns, and no reject
+log or raw lines. The Parquet lake under `tmp/` does hold the full export;
+it never leaves your machine.
 
 ## License
 
