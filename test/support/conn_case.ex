@@ -32,7 +32,7 @@ defmodule CalAccessWeb.ConnCase do
   end
 
   setup tags do
-    CalAccess.DataCase.setup_sandbox(tags)
+    _ = tags
     {:ok, conn: Phoenix.ConnTest.build_conn()}
   end
 end

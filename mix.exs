@@ -85,6 +85,7 @@ defmodule CalAccess.MixProject do
   defp aliases do
     [
       setup: ["deps.get", "assets.setup", "assets.build"],
+      test: ["calaccess.test_fixture", "test"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
       "assets.build": ["compile", "tailwind cal_access", "esbuild cal_access"],
       "assets.deploy": [

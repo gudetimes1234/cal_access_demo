@@ -7,8 +7,10 @@
 -- touched here. The rule SQL below is unchanged from the single-file
 -- 02_classify_and_load.sql it was split from.
 --
--- Rule-to-file map (so a reviewer can check this against the source of
--- truth without re-deriving it):
+-- Rule-to-file map. classify.ex and the Postgres pipeline were removed when
+-- the app moved to SQLite (commit 986539f on main is the last with them);
+-- rules.ex (bucket names, classify_496/2, cycle_range/1) remains and is
+-- tested. This SQL is now the source of truth for the rules it names:
 --   * Amendment resolution, winner = MAX(amend_id) over ALL staged rows of
 --     a filing (every form_type/date), BEFORE any other filter
 --     -> classify.ex statement_a! (the `winner` CTE), plan Decision 4.
