@@ -91,7 +91,7 @@ defmodule CalAccess.Filers do
 
     rows_sql = """
     SELECT c.amount_cents, c.rcpt_date, c.ctrib_naml, c.ctrib_namf, c.filing_id, c.amend_id,
-           c.unmatched_496_in_period, c.possible_duplicate_496
+           c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period
     FROM contributions c
     JOIN filings f ON f.filing_id = c.filing_id
     WHERE f.filer_id = ?
@@ -118,7 +118,7 @@ defmodule CalAccess.Filers do
     }
   end
 
-  defp row_to_gift([cents, rcpt_date, naml, namf, filing_id, amend_id, unmatched, dup]) do
+  defp row_to_gift([cents, rcpt_date, naml, namf, filing_id, amend_id, unmatched, dup, typo]) do
     flag_label =
       cond do
         unmatched == 1 -> "unmatched 496"
@@ -129,6 +129,7 @@ defmodule CalAccess.Filers do
     %{
       amount: Search.cents_to_decimal(cents),
       rcpt_date: rcpt_date,
+      date_may_be_typo: typo == 1,
       donor: [namf, naml] |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" "),
       filing_id: filing_id,
       amend_id: amend_id,

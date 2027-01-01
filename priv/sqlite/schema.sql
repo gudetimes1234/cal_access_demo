@@ -6,7 +6,7 @@
 --
 -- Money is stored in integer cents: SQLite has no DECIMAL, and summing
 -- doubles would drift from the Postgres NUMERIC total this file must match
--- ($1,634,253,739.17 for the 2023-2024 cycle).
+-- ($1,629,632,126.89 for the 2023-2024 cycle under the filing-period rule; docs/rules.md "Gift dates").
 -- Dates are ISO-8601 text ('YYYY-MM-DD'), which sorts correctly.
 -- Booleans are 0/1 INTEGER.
 --
@@ -53,6 +53,10 @@ CREATE TABLE contributions (
   unmatched_496_in_period  INTEGER NOT NULL,
   possible_duplicate_496   INTEGER NOT NULL,
   has_no_cover_page        INTEGER NOT NULL,
+  -- 1 when the gift's own date falls outside its filing's stated period.
+  -- Kept because the filing's period is inside the cycle (docs/rules.md
+  -- "Gift dates"); shown as filed with "may be a typo", never corrected.
+  date_outside_period      INTEGER NOT NULL DEFAULT 0,
   -- "FIRST LAST" as one string, the column the FTS5 trigram index is built
   -- over (post.sql). Search matches each typed word anywhere in it.
   donor_name               TEXT NOT NULL

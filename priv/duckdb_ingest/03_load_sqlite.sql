@@ -36,12 +36,13 @@ INSERT INTO sq.contributions (filing_id, amend_id, line_item, tran_id, ctrib_nam
                               ctrib_city, ctrib_st, ctrib_emp, ctrib_occ, form_type, memo_code,
                               tran_type, entity_cd, rcpt_date, amount_cents,
                               unmatched_496_in_period, possible_duplicate_496, has_no_cover_page,
-                              donor_name)
+                              date_outside_period, donor_name)
   SELECT filing_id, amend_id, line_item, tran_id, ctrib_naml, ctrib_namf,
          ctrib_city, ctrib_st, ctrib_emp, ctrib_occ, form_type, memo_code,
          tran_type, entity_cd, strftime(rcpt_date, '%Y-%m-%d'),
          (amount * 100)::BIGINT,
          unmatched_496_in_period::INTEGER, possible_duplicate_496::INTEGER, has_no_cover_page::INTEGER,
+         date_outside_period::INTEGER,
          trim(coalesce(ctrib_namf, '') || ' ' || coalesce(ctrib_naml, ''))
   FROM rcpt_final WHERE bucket = 'loaded'
   ORDER BY filing_id, amend_id, form_type, line_item;
@@ -95,6 +96,10 @@ INSERT INTO sq.meta (key, value)
   UNION ALL SELECT 'rcpt_rows_rejected', coalesce((SELECT n FROM rcpt_summary WHERE bucket = 'rejected'), 0)::VARCHAR
   UNION ALL SELECT 'rcpt_unmatched_496_in_period_count', (SELECT count(*) FROM rcpt_final WHERE unmatched_496_in_period)::VARCHAR
   UNION ALL SELECT 'rcpt_possible_duplicate_496_count', (SELECT count(*) FROM rcpt_final WHERE possible_duplicate_496)::VARCHAR
+  UNION ALL SELECT 'rcpt_loaded_by_filing_period', (SELECT count(*) FROM rcpt_final WHERE bucket = 'loaded' AND period_class = 'inside')::VARCHAR
+  UNION ALL SELECT 'rcpt_loaded_by_gift_date', (SELECT count(*) FROM rcpt_final WHERE bucket = 'loaded' AND period_class = 'by_gift')::VARCHAR
+  UNION ALL SELECT 'rcpt_loaded_date_outside_period', (SELECT count(*) FROM rcpt_final WHERE bucket = 'loaded' AND date_outside_period)::VARCHAR
+  UNION ALL SELECT 'rcpt_dropped_by_filing_period', (SELECT count(*) FROM rcpt_final WHERE bucket = 'out_of_cycle' AND period_class = 'outside')::VARCHAR
   UNION ALL SELECT 'cvr_rows_read', (SELECT count(*) FROM cvr_raw)::VARCHAR
   UNION ALL SELECT 'cvr_rows_loaded', coalesce((SELECT n FROM cvr_summary WHERE bucket = 'loaded'), 0)::VARCHAR
   UNION ALL SELECT 'loaded_amount_cents', (SELECT sum(amount * 100)::BIGINT FROM rcpt_final WHERE bucket = 'loaded')::VARCHAR;

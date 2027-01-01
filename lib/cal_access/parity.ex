@@ -13,7 +13,12 @@ defmodule CalAccess.Parity do
       %{
         category: "Campaign finance",
         rows: [
-          row("Donor search", "RCPT_CD, CVR_CAMPAIGN_DISCLOSURE_CD", :built, nil),
+          row(
+            "Donor search",
+            "RCPT_CD, CVR_CAMPAIGN_DISCLOSURE_CD",
+            :built,
+            "filing-period date rule since 2027-01-01; 99.95% of filings match their reported Schedule A/C itemized lines"
+          ),
           row("Committee page — contributions received, itemized", "same as above", :built, nil),
           row(
             "Committee page — reported totals (Schedule A/C, lines 1-3)",

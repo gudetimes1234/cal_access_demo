@@ -254,8 +254,15 @@ defmodule CalAccessWeb.CommitteeLive do
 
         <ul class="list-disc list-inside text-sm space-y-1" id="committee-gift-list">
           <li :for={g <- @c.gifts.clean}>
-            {money(g.amount)} on {g.rcpt_date} from {g.donor} —
-            <.link href={g.pdf_url} target="_blank" class="link">PDF</.link>
+            {money(g.amount)} on {g.rcpt_date}
+            <span
+              :if={g.date_may_be_typo}
+              class="opacity-70"
+              title="This date falls outside the filing's own reporting period. Shown as filed."
+            >
+              (may be a typo)
+            </span>
+            from {g.donor} — <.link href={g.pdf_url} target="_blank" class="link">PDF</.link>
           </li>
         </ul>
 
@@ -263,7 +270,11 @@ defmodule CalAccessWeb.CommitteeLive do
           <div class="text-sm font-medium opacity-70">Flagged — not counted above</div>
           <ul class="list-disc list-inside text-sm space-y-1 opacity-70">
             <li :for={g <- @c.gifts.flagged}>
-              {money(g.amount)} on {g.rcpt_date} from {g.donor} ({g.flag_label}) —
+              {money(g.amount)} on {g.rcpt_date}
+              <span :if={g.date_may_be_typo} class="opacity-70">
+                (may be a typo)
+              </span>
+              from {g.donor} ({g.flag_label}) —
               <.link href={g.pdf_url} target="_blank" class="link">PDF</.link>
             </li>
           </ul>

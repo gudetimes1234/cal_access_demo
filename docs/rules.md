@@ -10,6 +10,31 @@ The existing gift-loading rule (contributions received) lives in
 not duplicated here.
 
 
+## Gift dates: filing-period rule (approved 2027-01-01, prompts/20-finish-cal-access.md)
+
+- Cycle membership is decided filing by filing, from the winning cover
+  page's period, in `priv/duckdb_ingest/02_classify.sql`
+  (`calaccess_period_class`):
+  - **Valid period fully inside 2023-2024:** keep every gift on the
+    filing, whatever the gift's own date.
+  - **Valid period fully outside:** drop every gift (bucket
+    `out_of_cycle`).
+  - **Blank, broken or crossing the edge:** decide gift by gift on
+    `RCPT_DATE`, exactly as before.
+- "Valid" = starts before it ends, lasts 366 days or less, and does not
+  end after the filing's `RPT_DATE`. Census on the 2026-12-29 export, over
+  the 9,360 filings we load gifts from: 9,086 valid (9,071 inside, 15
+  outside), 176 Form 496 covers with blank periods, 87 ending after their
+  report date (66 by 1-7 days: pre-election statements filed early), 11
+  other. The 274 invalid ones fall to the per-gift rule.
+- A kept gift whose own date lies outside its filing's period gets
+  `date_outside_period = 1` and is shown as filed with "(may be a typo)".
+  Dates are never corrected.
+- Rows with an unparseable `RCPT_DATE` stay `rejected` (reported in
+  `meta.rcpt_rows_rejected`) even on an inside filing: a blank date is
+  not a date. (Deviation from "whatever their dates", stated here.)
+- Before/after numbers: docs/progress.md, 2027-01-01 entry.
+
 ## Filers (shared registry) — built 2026-12-31
 
 - **Table:** `FILERNAME_CD` (1,384,351 rows, 350,753 distinct `FILER_ID`), plus

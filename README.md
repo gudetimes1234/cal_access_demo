@@ -59,11 +59,19 @@ time per step and the counts at the end. The file is git-ignored; the Docker
 image copies it in.
 
 For the export dated 2026-12-29 (SHA-256 `d87ea426…541d`) the file holds
-**1,147,580 gifts totalling $1,634,253,739.17**, of which 304 gifts worth
-$3,665,474.68 are flagged as uncertain and excluded from subtotals. This
-matches the original Postgres pipeline row for row (zero differences in both
-directions on every column of `contributions` and `filings`, and identical
-results for ten searches). 164 lines (162 in `RCPT_CD`, 2 in
+**1,147,591 gifts totalling $1,629,632,126.89**, of which 304 gifts worth
+$3,665,474.68 are flagged as uncertain and excluded from subtotals. These are
+the numbers under the filing-period date rule adopted 2027-01-01
+(`docs/rules.md`, "Gift dates"): a filing whose valid reporting period lies
+inside 2023-2024 keeps every gift, one whose period lies outside drops every
+gift, and only blank or broken periods fall back to each gift's own date.
+Gifts whose date falls outside their filing's period are shown as filed with
+"(may be a typo)"; 160 such gifts. Before that rule the file held 1,147,580
+gifts totalling $1,634,253,739.17, which matched the original Postgres
+pipeline row for row (zero differences in both directions on every column of
+`contributions` and `filings`, and identical results for ten searches); the
+rule change added 27 gifts ($13,015.93) and removed 16 ($4,634,628.21, 15 of
+them single stray rows on filings for other cycles). 164 lines (162 in `RCPT_CD`, 2 in
 `CVR_CAMPAIGN_DISCLOSURE_CD`) are dropped before classification -- each
 contains a literal NUL byte. Of those, 5 gift lines fall in the 2023-2024
 cycle, totalling $730.00.

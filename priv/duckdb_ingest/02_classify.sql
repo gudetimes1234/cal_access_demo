@@ -80,8 +80,30 @@ CREATE OR REPLACE TEMP TABLE cvr_raw AS
   SELECT row_number() OVER () AS stg_id, *,
          try_cast(amend_id AS INTEGER) AS amend_id_int,
          calaccess_parse_date(from_date) AS from_date_parsed,
-         calaccess_parse_date(thru_date) AS thru_date_parsed
+         calaccess_parse_date(thru_date) AS thru_date_parsed,
+         calaccess_parse_date(rpt_date) AS rpt_date_parsed
   FROM read_parquet(getvariable('parquet_dir') || '/cvr_campaign_disclosure_cd.parquet');
+
+-- ===================== Filing-period rule (approved 2027-01-01, prompts/20) =====================
+-- Decide cycle membership filing by filing, from the winning cover page:
+--   * a VALID period (starts before it ends, lasts <= 366 days, and does
+--     not end after the report date) fully INSIDE the cycle keeps every
+--     gift on the filing whatever the gift's own date;
+--   * a valid period fully OUTSIDE the cycle drops every gift;
+--   * anything else (blank, broken, crossing the edge) is decided gift by
+--     gift on rcpt_date, exactly as before.
+-- Gifts kept whose own date falls outside their filing's period are
+-- flagged date_outside_period ("may be a typo") and shown as filed, never
+-- corrected. docs/rules.md "Gift dates".
+CREATE OR REPLACE MACRO calaccess_period_class(f, t, r) AS (
+  CASE
+    WHEN f IS NULL OR t IS NULL OR r IS NULL THEN 'by_gift'
+    WHEN f >= t OR (t - f) > 366 OR t > r THEN 'by_gift'
+    WHEN f >= getvariable('from_date')::DATE AND t <= getvariable('to_date')::DATE THEN 'inside'
+    WHEN t < getvariable('from_date')::DATE OR f > getvariable('to_date')::DATE THEN 'outside'
+    ELSE 'by_gift'
+  END
+);
 
 -- ===================== Amendment resolution (Decision 4) =====================
 -- Winner = MAX(amend_id) over ALL of a filing's staged RCPT rows, computed
@@ -112,10 +134,18 @@ CREATE OR REPLACE TEMP TABLE rcpt_classified AS
   SELECT r.*,
     cv.filer_id AS cover_filer_id,
     (cv.filing_id IS NULL) AS has_no_cover_page,
+    calaccess_period_class(cv.from_date_parsed, cv.thru_date_parsed, cv.rpt_date_parsed) AS period_class,
+    coalesce(cv.from_date_parsed IS NOT NULL AND cv.thru_date_parsed IS NOT NULL
+             AND r.rcpt_date_parsed IS NOT NULL
+             AND r.rcpt_date_parsed NOT BETWEEN cv.from_date_parsed AND cv.thru_date_parsed, false)
+      AS date_outside_period,
     CASE
       WHEN r.amend_id_int <> w.winning_amend_id THEN 'superseded_amendment'
       WHEN r.rcpt_date_parsed IS NULL THEN 'rejected'
-      WHEN r.rcpt_date_parsed NOT BETWEEN getvariable('from_date')::DATE AND getvariable('to_date')::DATE
+      WHEN calaccess_period_class(cv.from_date_parsed, cv.thru_date_parsed, cv.rpt_date_parsed) = 'outside'
+        THEN 'out_of_cycle'
+      WHEN calaccess_period_class(cv.from_date_parsed, cv.thru_date_parsed, cv.rpt_date_parsed) = 'by_gift'
+        AND r.rcpt_date_parsed NOT BETWEEN getvariable('from_date')::DATE AND getvariable('to_date')::DATE
         THEN 'out_of_cycle'
       WHEN r.form_type IN ('I', 'F401A') THEN 'excluded_form_type'
       WHEN r.memo_code = 'X' THEN 'superseded_memo_x'
@@ -127,7 +157,8 @@ CREATE OR REPLACE TEMP TABLE rcpt_classified AS
     END AS bucket
   FROM rcpt_raw r
   JOIN rcpt_winner w ON w.filing_id = r.filing_id
-  LEFT JOIN (SELECT filing_id, amend_id_int AS amend_id, filer_id FROM cvr_raw) cv
+  LEFT JOIN (SELECT filing_id, amend_id_int AS amend_id, filer_id, from_date_parsed, thru_date_parsed, rpt_date_parsed
+             FROM cvr_raw) cv
     ON cv.filing_id = w.filing_id AND cv.amend_id = w.winning_amend_id;
 
 -- F496P3 four-way period/match check (rules.ex classify_496/2,
@@ -164,7 +195,7 @@ CREATE OR REPLACE TEMP TABLE rcpt_final AS
   SELECT rc.stg_id, rc.filing_id, rc.amend_id_int AS amend_id, rc.line_item, rc.tran_id,
     rc.ctrib_naml, rc.ctrib_namf, rc.ctrib_city, rc.ctrib_st, rc.ctrib_emp, rc.ctrib_occ,
     rc.form_type, rc.memo_code, rc.tran_type, rc.entity_cd, rc.rcpt_date_parsed AS rcpt_date,
-    rc.amount_parsed AS amount, rc.has_no_cover_page,
+    rc.amount_parsed AS amount, rc.has_no_cover_page, rc.period_class, rc.date_outside_period,
     CASE
       WHEN rc.bucket <> 'pending_496' THEN rc.bucket
       WHEN d.covered AND d.matched THEN 'superseded_496_dup'

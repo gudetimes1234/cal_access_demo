@@ -144,3 +144,36 @@ next concrete step.
   38.7 MB, `LPAY_CD` 33.8 MB; advanced search: new FTS over
   employer/city/amount/date/recipient on 1.1M gifts).
 
+## 2027-01-01, later (prompts/20-finish-cal-access.md)
+
+### Part 1: push. Done. 4 commits scanned (no secrets, no personal details), pushed.
+
+### Part 2: date rule. Done, all four checks passed. Full rebuild 4 m 5 s.
+Match rate = (filing, schedule A or C) pairs with a reported Line 1 > 0 and
+at least one loaded clean row, our sum vs the reported line, to the cent.
+
+| | pairs | exact | % | dollars off |
+|---|---|---|---|---|
+| before | 10,401 | 10,364 | 99.64% | $673,347.02 |
+| after | 10,387 | 10,382 | 99.95% | $7,329.00 |
+
+1. Match rate: 99.64% -> 99.95% by filings; $673,347.02 -> $7,329.00 off.
+2. Regressions: 0 pairs that matched before stopped matching. 15 filings
+   (14 pairs) left the cycle entirely: valid periods in 2022, 2025, 2026 or
+   2004, each with 1-2 rows dated inside 2023-2024 (largest: filing 3130847,
+   a 2025 Form 460 of Kounalakis for Governor 2026, one row of $4,495,438.81
+   dated 2024-12-31 -- dropped by the approved rule).
+3. Filing 2894784: $5,500.00 -> $7,000.00, matches the reported line. The
+   missing $1,500 was a date problem: row dated 2022-02-05 on a filing whose
+   period is 2024-01-21 to 2024-02-17. Filing 2707687 (2022 period, amended
+   2024): adds nothing; its one 2023-dated row ($1,171.19) is now dropped.
+4. Added 27 gifts ($13,015.93), removed 16 ($4,634,628.21). Top 20 of each
+   are in the session transcript and reproducible with
+   `tmp/calaccess.before-date-rule.sqlite3` vs the new file.
+
+New numbers that must not change: **1,147,591 gifts, $1,629,632,126.89**
+(clean subtotal $1,625,966,652.21; 304 flagged gifts, $3,665,474.68).
+Row buckets: 1,144,859 loaded by filing period, 2,732 by gift date, 160
+flagged "may be a typo"; 13,043,659 rows dropped because their filing's
+period is outside the cycle. Rejected rows unchanged at 1,135.
+

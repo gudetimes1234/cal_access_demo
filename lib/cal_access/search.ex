@@ -179,7 +179,7 @@ defmodule CalAccess.Search do
 
     sql = """
     SELECT c.amount_cents, c.rcpt_date, f.filer_naml, f.filer_id, c.filing_id, c.amend_id,
-           c.unmatched_496_in_period, c.possible_duplicate_496
+           c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period
     FROM contributions c
     LEFT JOIN filings f ON f.filing_id = c.filing_id
     WHERE #{where |> Enum.reverse() |> Enum.join(" AND ")}
@@ -197,7 +197,8 @@ defmodule CalAccess.Search do
                         filing_id,
                         amend_id,
                         unmatched,
-                        dup
+                        dup,
+                        date_outside_period
                       ] ->
       flag_label =
         cond do
@@ -209,6 +210,7 @@ defmodule CalAccess.Search do
       %{
         amount: cents_to_decimal(cents),
         rcpt_date: rcpt_date,
+        date_may_be_typo: date_outside_period == 1,
         recipient: filer_naml || "(no cover page)",
         recipient_filer_id: filer_id,
         filing_id: filing_id,
