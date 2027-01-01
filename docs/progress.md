@@ -29,7 +29,18 @@ section each in worktrees; a different agent checks each builder's numbers.
   before merge.
 
 All 4 sections from this epic's first wave are merged, rebuilt (file 622.1 MB) and
-being redeployed.
+deployed. Verified live on https://cal-access-demo.fly.dev: /status shows every
+Campaign finance row except ballot measures Built; /committees/1457476 shows
+spending, contributions made, cash on hand, filing history and late filings
+together; /candidates, /filings/:id, /late all load correctly. One cosmetic
+bug found live (a blank EXPN_DATE rendered "$X on  to Payee") and fixed same
+session (f9711e2), redeployed and reverified.
+
+## Not started (docs/parity.md "Not built" / "Need a look")
+Ballot measures, advanced search, the whole lobbying tree, major
+donors/slate mailers/parties (classification question, not yet built),
+raw data download page, cross-section search. None of these were in this
+wave's build order.
 
 Each builder writes docs/rules.md (its rule), docs/sections/<name>-checks.md (checker packet) and fixture rows.
 Deployed and verified live on https://cal-access-demo.fly.dev 2027-01-01: /status shows
