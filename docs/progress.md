@@ -190,11 +190,24 @@ synonyms ("STATE", "CALIFORNIA", "STATE OF CALIFORNIA") that form their
 own groups next to "Statewide" (Props 36, 5, 4).
 
 ### Part 4: advanced search. Done. /search. Full rebuild 4 m 49 s.
-File grew 625 MB -> 1,156 MB (gift_fts trigram over four columns). Local
-timings on the rebuilt file, 50 largest: employer+recipient 19 ms,
-employer "google" 8 ms, city "los angeles" 89 ms, donor "smith" 12 ms,
-employer "retired" 33 ms, amount+date only 3 ms. Live timings: see the
-final report. No state totals apply; no match rate.
+First build: one four-column trigram table, file 625 MB -> 1,156 MB, fine
+locally but live (512 MB machine) "los angeles" timed out cold (>5 s,
+DB connection interrupted) and "retired" took 967 ms warm. Replaced the
+same day with per-field indexes (employer_fts, filing_name_fts, a
+case-insensitive city index, donor_fts as before). Local timings on the
+second build: employer+recipient 71 ms, employer "retired" 30 ms, city
+"los angeles" 4 ms, donor "smith" 8 ms. Live timings: final report.
+No state totals apply; no match rate.
+
+### Prompt 21 (explore by clicking): saved as prompts/21-explore-by-clicking.md,
+NOT started. The session ran out of room after part 4. "frank" note: the
+donor page already shows "The search did not finish. Try again" on a
+rescued error (donor_search_live.ex safe_search/1), so an empty result was
+not that path; the remaining suspects are the 5 s DB-connection timeout on
+a cold machine (seen live at 10:22 on advanced search: "timed out because
+it queued and checked out the connection for longer than 5000ms") and
+overlapping async searches while typing fast. Not diagnosed; test as the
+prompt says before changing anything.
 
 ### Part 5: lobbying. Rule checked and written (docs/rules.md "Lobbying"),
 NOT built. Registry tables are 1999-session only; LPAY amendments are full
