@@ -11,12 +11,12 @@ section each in worktrees; a different agent checks each builder's numbers.
   docs/sections.md (the builder contract), docs/decisions.md.
 
 ## Running (started 2026-12-31 evening, four Sonnet builders in parallel, one worktree + branch each)
-- `section/candidates` — /candidates, /candidates/:id via FILER_LINKS_CD (12011 / -12011)
-- `section/money-out` — EXPN_CD spending + Schedule D contributions made + SMRY_CD cash on hand, on the committee page
-- `section/filing-history` — every filing per filer (all years if < 150 MB), /filings/:id + committee block
-- `section/late-filings` — S497/S496/S498, /late + committee block
+- `section/candidates` — built (12,003 links, 20,681 candidates), checker running.
+- `section/filing-history` — built (871,993 rows, 2015+ only; all-years was 238.9MB, over the 150MB budget), checker running.
+- `section/money-out` — building.
+- `section/late-filings` — building.
 Each builder writes docs/rules.md (its rule), docs/sections/<name>-checks.md (checker packet) and fixture rows.
-Next for the lead: a different agent checks each builder's numbers from the rule + raw data, then merge gate (docs/sections.md), full rebuild, deploy, /status.
+Next for the lead: merge gate (docs/sections.md) once each section's checker confirms, then full rebuild, deploy, /status.
 
 ## Parked
 - **Every year back to 1999** — estimate only, per the brief (docs/decisions.md #5): the file would pass 2 GB.
