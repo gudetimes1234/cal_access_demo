@@ -88,7 +88,7 @@ candidate pages (`FILER_LINKS_CD`) are ready to build.
     7,605 exact (**99.49%**). The ten biggest misses are all the same
     pattern: a committee whose Schedule D rows are ALL (or nearly all)
     `MEMO_CODE='X'`, where the committee's own Line 1 total still counts
-    them (e.g. filing 2883627: our sum $25,000.00 vs their $4,126,430.08 --
+    them (e.g. filing 2883627: our sum $250,000.00 vs their $4,126,430.08 --
     every row but one is memo'd). This is the opposite of what Schedule
     E's memo convention means, and is NOT applied consistently by filers:
     filing 2969193's 24 memo'd D rows are correctly excluded from a Line 1
@@ -97,3 +97,11 @@ candidate pages (`FILER_LINKS_CD`) are ready to build.
     the mismatches are filer inconsistency, not an ingest bug.
   - Never sum ending cash (Line 16) across filings; never add
     AMOUNT_A ("this period") to AMOUNT_B ("calendar year") on lines 5/11.
+
+**Checker note (2027-01-01):** an independent checker could not reproduce
+the exact 11,719-filing count for the CVR-derived spending filing set (got
+12,675 using its own re-derivation of the rule); the match rate (31.8% vs
+its 32.1%) and the structural conclusion -- that joining `filings` would
+silently drop a large minority of spending filings -- both held up. Left as
+an open, low-materiality discrepancy rather than re-chased to an exact
+match, since it doesn't affect any loaded row or any of the checked totals.
