@@ -96,7 +96,8 @@ defmodule CalAccess.Search do
     )
     SELECT * FROM g
     ORDER BY lower(ctrib_naml) COLLATE "C", lower(ctrib_namf) COLLATE "C",
-             lower(ctrib_city) COLLATE "C", lower(ctrib_emp) COLLATE "C"
+             lower(ctrib_city) COLLATE "C", lower(ctrib_emp) COLLATE "C",
+             ctrib_naml COLLATE "C", ctrib_namf COLLATE "C", ctrib_city COLLATE "C", ctrib_emp COLLATE "C"
     LIMIT #{@group_limit + 1}
     """
 
