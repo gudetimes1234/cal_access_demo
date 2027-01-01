@@ -9,8 +9,6 @@ The existing gift-loading rule (contributions received) lives in
 `lib/cal_access/ingest/rules.ex` and `priv/duckdb_ingest/02_classify.sql`,
 not duplicated here.
 
-No sections built from this epic yet. The next entry goes here when
-candidate pages (`FILER_LINKS_CD`) are ready to build.
 
 ## Filers (shared registry) — built 2026-12-31
 
@@ -75,3 +73,57 @@ candidate pages (`FILER_LINKS_CD`) are ready to build.
   (docs/sections/filing-history-checks.md has the 3 hand-checkable
   numbers: filing counts and newest-filing PDF links for filers 1457476,
   1287846 and 1450001).
+## Candidates — built 2026-12-31
+
+- **Tables:** `FILER_LINKS_CD` (390,921 rows) for candidate/committee links;
+  `FILER_TO_FILER_TYPE_CD` (707,922 rows) for office/party/district.
+  `CAND_ID` on `CVR_CAMPAIGN_DISCLOSURE_CD` is filled on only 0.19% of rows
+  and is not used for anything.
+- **Amendments:** neither table has them. `FILER_LINKS_CD` is a history of
+  link rows, one per `EFFECT_DT`/session; `FILER_TO_FILER_TYPE_CD` is a
+  history of a filer's race/party/district, same pattern as `FILERNAME_CD` —
+  the newest `EFFECT_DT` row wins (ties: none observed for candidates).
+- **Direction (`FILER_LINKS_CD`):** `LINK_TYPE` `12011`/`-12011` both mean
+  "candidate controls this committee" — the sign is which side's view the
+  row was written from, not a separate relationship (no row appears with
+  both signs for the same pair swapped). We do **not** trust `FILER_ID_A` /
+  `FILER_ID_B` position: checked across all 13,090 rows with
+  `abs(LINK_TYPE)=12011`, 91.7% (12,003) have exactly one side resolving
+  (via `filer_xrefs`) to a `filers` row with `filer_type =
+  'CANDIDATE/OFFICEHOLDER'` and the other to something else (almost always
+  `RECIPIENT COMMITTEE`); that side is the candidate, the other the
+  committee. The remaining 8.3% have an unresolved or ambiguous side (both
+  candidate, both committee, or a filer id with no `filers` row) and are
+  dropped — shown as a gap, not guessed. Confirmed on CASTILLO FOR ASSEMBLY
+  2024 (committee `1457476`): the controlling candidate is filer `1445896`
+  ("LETICIA CASTILLO"), not `1450001` — `CAND_ID`/naive guesses are wrong
+  here, which is why direction is resolved from `filer_type`, not position.
+  `12016` (TREASURER, 262,520 rows) and `12015` (ASSOCIATED, 3,391 rows) are
+  not candidate-control links and are ignored.
+- **Active vs. terminated:** `ACTIVE_FLG` (`Y/T/I/A/S`) does not line up
+  cleanly with `TERMINATION_DT` (e.g. 249 `I` rows have a termination date;
+  3,038 don't) and is undocumented in the codebook beyond "is the link
+  active". We show a link as **terminated** when `TERMINATION_DT IS NOT
+  NULL`, **active** otherwise — the one unambiguous signal in the table —
+  and always label which. All sessions are shown, labeled by `SESSION_ID`
+  (1994–2025 observed); we do not filter to one cycle, since a candidate's
+  page should show their committee history.
+- **Office/party/district:** `FILER_TO_FILER_TYPE_CD` has a row for 100% of
+  the 20,681 `CANDIDATE/OFFICEHOLDER` filers (`RACE`, which we show as
+  "office", is filled on all of them too). `F501_502_CD` (the candidate
+  intention statement) only covers 7,632 of them (36.9%) and also carries
+  address/phone/email columns we never load, so `FILER_TO_FILER_TYPE_CD` is
+  the source. Within it, on the newest row per candidate: `PARTY_CD` fills
+  14,499 (70.1%), `DISTRICT_CD` fills 14,536 (70.3%) — the rest show "not
+  reported", never a blank or a zero. `RACE`/`PARTY_CD`/`DISTRICT_CD` decode
+  via `LOOKUP_CODES_CD` (`CODE_TYPE` `30000`, `16000`, `17000`).
+- **Counts:** 7,011 of 20,681 candidates (33.9%) have at least one
+  resolvable committee link. Of the 2,312 distinct committee filer ids in
+  `filings`, 707 (30.6%) have a controlling candidate link and 1,605 don't
+  (most are PACs, party committees, ballot measure committees, etc. with no
+  controlling candidate to begin with — not a gap in our loading).
+- No state summary total exists for this table (no dollar amounts to check
+  against a reported figure); the itemized-gift total shown on a candidate's
+  committee is the same `contributions`/`filing_totals` figure already
+  checked in the Filers/Committees rule above, labeled "itemized gifts we
+  loaded, 2023–2024", never "total raised".

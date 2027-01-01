@@ -25,6 +25,11 @@ defmodule CalAccessWeb.Router do
     # -- filing_history --
     live "/filings/:filer_id", FilingHistoryLive, :show
     # -- end filing_history --
+
+    # -- candidates --
+    live "/candidates", CandidateSearchLive, :index
+    live "/candidates/:filer_id", CandidateLive, :show
+    # -- end candidates --
   end
 
   # Other scopes may use custom stacks.

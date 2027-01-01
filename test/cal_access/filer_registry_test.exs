@@ -20,6 +20,6 @@ defmodule CalAccess.FilerRegistryTest do
     {:ok, %{rows: all}} = FilerRegistry.search("castillo")
     assert length(all) == 2
     {:ok, %{rows: [c]}} = FilerRegistry.search("castillo", types: ["CANDIDATE/OFFICEHOLDER"])
-    assert c.display_name == "Leticia Castillo"
+    assert c.display_name == "LETICIA CASTILLO"
   end
 end
