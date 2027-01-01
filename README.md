@@ -76,9 +76,14 @@ them single stray rows on filings for other cycles). 164 lines (162 in `RCPT_CD`
 contains a literal NUL byte. Of those, 5 gift lines fall in the 2023-2024
 cycle, totalling $730.00.
 
-Pages: `/` donor search, `/search` advanced search (donor, employer, city,
-recipient, amount, date), `/committees/:id`, `/candidates`, `/filings/:id`,
-`/late`, `/measures`, `/status`.
+Pages: `/` donor search plus browse lists (biggest donors, top committees,
+biggest gifts, measures, browse by, Surprise me), `/donors` (sort, page,
+`city=`, `employer=`), `/donors/:id` (one donor, gifts grouped by
+recipient), `/committees`, `/cities`, `/employers`, `/parties`,
+`/candidates` (office -> district -> person), `/search` advanced search
+(donor, employer, city, recipient, amount, date), `/committees/:id`,
+`/candidates/:id`, `/filings/:id`, `/late`, `/measures`, `/surprise`,
+`/status`.
 
 **Accuracy check:** one filing -- 2827541, amendment 1 -- has been checked by
 hand against its own PDF. All 30 gifts matched, and its reported Schedule A
