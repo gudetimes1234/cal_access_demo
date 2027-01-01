@@ -192,22 +192,57 @@ own groups next to "Statewide" (Props 36, 5, 4).
 ### Part 4: advanced search. Done. /search. Full rebuild 4 m 49 s.
 First build: one four-column trigram table, file 625 MB -> 1,156 MB, fine
 locally but live (512 MB machine) "los angeles" timed out cold (>5 s,
-DB connection interrupted) and "retired" took 967 ms warm. Replaced the
-same day with per-field indexes (employer_fts, filing_name_fts, a
-case-insensitive city index, donor_fts as before). Local timings on the
-second build: employer+recipient 71 ms, employer "retired" 30 ms, city
-"los angeles" 4 ms, donor "smith" 8 ms. Live timings: final report.
+DB connection interrupted) and "retired" took 967 ms warm. Three changes,
+each timed live (six searches, script live-timing.js):
+1. Per-field indexes (employer_fts, filing_name_fts, city index): warm
+   all < 200 ms; cold first run still two 20 s timeouts.
+2. Warm-up primes ~180 MB of indexes instead of reading the whole 795 MB
+   file (which evicted them on the 512 MB machine): cold "retired" 1.9 s,
+   employer+recipient 3.2 s.
+3. Covering index contributions_id_amount_idx + two-step ranking query:
+   cold 111/286/113/564/1626/84 ms; warm 65-313 ms, all six under 1 s.
+Result: under 1 s warm for every case; on a machine woken seconds ago the
+broadest employer term ("retired", ~100k hits) is 1.6 s once, then fast.
 No state totals apply; no match rate.
 
-### Prompt 21 (explore by clicking): saved as prompts/21-explore-by-clicking.md,
-NOT started. The session ran out of room after part 4. "frank" note: the
-donor page already shows "The search did not finish. Try again" on a
-rescued error (donor_search_live.ex safe_search/1), so an empty result was
-not that path; the remaining suspects are the 5 s DB-connection timeout on
-a cold machine (seen live at 10:22 on advanced search: "timed out because
-it queued and checked out the connection for longer than 5000ms") and
-overlapping async searches while typing fast. Not diagnosed; test as the
-prompt says before changing anything.
+### Prompt 21 (explore by clicking) — built and live 2027-01-01
+
+Section `priv/sections/60_explore` (build 10 s on a copy of the file; file
+795 MB -> 885 MB): donor_groups 309,495; committee_totals 2,308; city_totals
+4,826; employer_totals 70,602 (10 placeholders). Rules: docs/rules.md
+"Explore lists".
+
+Pages: `/` home lists (biggest donors, top committees, biggest gifts,
+measures, browse by, Surprise me); `/donors` (sort amount|name, page,
+city=, employer=); `/donors/:id`; `/committees`; `/cities`; `/employers`
+(placeholders separate); `/parties` (+ party=); `/candidates` now opens to
+office -> district -> person (office=, district=); `/surprise`. Donor, city
+and employer names link on donor search, committee pages and advanced
+search. Browse tables stack on phones (table-stack CSS), no column hidden.
+
+Live trail (Playwright, 2027-01-01 11:2x UTC, warm machine): home 222 ms ->
+see all donors 93 -> Davita Inc. 47 -> DaVita Patient Protection Committee
+115 -> another donor 69 -> Sacramento 74 -> a donor from there 604 ms.
+Screenshots in the session scratchpad (trail/01..07).
+
+"frank" — two causes found and fixed, both reproduced with a script that
+stops the Fly machine and types before the socket connects:
+1. Cold machine: the first search ran while the boot warm-up read 180 MB;
+   the query waited past the 5 s DBConnection default and failed
+   ("interrupted"), page showed the failure message after 6.3 s. Fix:
+   search queries get `timeout: 20_000`; a Try again button re-submits.
+2. Text typed before the LiveView socket connected never fired
+   phx-change; the page sat on the home lists with "frank" in the box for
+   15 s (no server log line at all). Fix: `SearchOnConnect` hook in
+   assets/js/app.js pushes the box's value once on mount (donor and
+   candidate search). After: "Searching…" at +257 ms, results at +4.3 s on
+   a cold machine (search 3.7 s); warm 44 ms. Typing "fra"+"nk" 60 ms
+   apart: results in 1.5 s, no wrong "No donors found".
+
+Gallery (screenshot-gallery worktree, merged from main): 106 states,
+106 passed, 0 failed, 0 look wrong, 0 couldn't capture (local phases);
+full run with live phases: see final report. run-gallery.sh now rebuilds
+prod assets first and has a "fail" phase for the Try again state.
 
 ### Part 5: lobbying. Rule checked and written (docs/rules.md "Lobbying"),
 NOT built. Registry tables are 1999-session only; LPAY amendments are full
