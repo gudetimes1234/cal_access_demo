@@ -394,41 +394,80 @@ match, since it doesn't affect any loaded row or any of the checked totals.
   query walks `contributions_amount_idx` (amount DESC) and stops at 51.
 - No state totals apply to a search result, so no match rate.
 
-## Lobbying — rule checked 2027-01-01, NOT built (prompts/20-finish-cal-access.md part 5)
+## Lobbying — built 2027-01-01 (prompts/22-cleanup-and-lobbying.md part 5)
 
-Checked on the 2026-12-29 export before writing any code:
+Section `priv/sections/80_lobbying`: `lobby_payments`, `lobby_filers`,
+`lobby_pairs`, `lobby_filings`, `lobby_excluded`. Pages: `/lobbying`,
+`/lobbying/firms[/:id]`, `/lobbying/employers[/:id]`.
 
-- **Registry tables are useless for this cycle.** `LOBBYIST_FIRM1/2/3_CD`,
-  `LOBBYIST_EMPLOYER1/2/3_CD`, `LOBBYIST_FIRM_EMPLOYER*`, `*_LOBBYIST*`:
-  every row carries `SESSION_ID = 1999` (1,730 employer rows, 256 firm
-  rows). Firms, employers and lobbyists for 2023-2024 have to come from
-  the disclosure cover pages instead: `CVR_LOBBY_DISCLOSURE_CD` with
-  `ENTITY_CD` FRM (firm, Form 625), LEM (employer, Form 635), LBY
-  (lobbyist, Form 615), LCO/OTH (Form 645 payers). In-cycle cover pages
-  by `RPT_DATE`: 34,057 F635, 11,312 + 7,582 F615, 3,900 F625, ~600 F645.
-- **Who paid whom** is `LPAY_CD`: `F625P2` (a firm reporting payments
-  received from each employer, 496,030 rows all-time) and `F635P3B` (an
-  employer reporting payments made to each firm, 373,866). `PER_TOTAL` is
-  this period only and equals `FEES_AMT + REIMB_AMT + ADVAN_AMT` on
-  860,252 of 869,765 rows (98.9%); `CUM_TOTAL` is session-to-date and must
-  never be summed. In cycle, winning amendment: 64,470 rows on 30,503
-  filings, per-period total $1,171,258,239.42.
-- **Amendments:** winner = `MAX(AMEND_ID)` per `FILING_ID`, a full
-  restatement, never a delta. Of 29,592 amended filings in `LPAY_CD`, the
-  latest amendment is identical to the original in 21,382, has at least as
-  many rows in 28,699, fewer in 893 (rows withdrawn). Same rule as gifts,
-  independently confirmed here.
-- **MEMO_CODE** in `LPAY_CD` is not the gift-table flag: values are NULL
-  (779,870), 'N' (79,550), 'Y' (10,357) and a handful of stray numbers;
-  no 'X'. Meaning of 'Y' (memo entry, not a payment?) must be read from the
-  Form 625/635 instructions before any row is dropped. Not yet done.
-- **Check to run when built:** the same money is reported twice, by the
-  firm (F625P2) and by the employer (F635P3B); matching those two
-  statements per (employer, firm, period) is the match rate for this
-  section. The id columns to match on (`EMPLR_ID` on F625P2; which column
-  names the firm on F635P3B) still need confirming against the codebook.
-- **Separate-agent check:** not done; required by the brief before this
-  section ships.
+**Rule, one sentence:** a payment counts when it sits on the winning
+amendment of a Form 625 (firm) or Form 635 (employer) whose own reporting
+period lies inside 2023-2024; the amount is PER_TOTAL; the firm's and the
+employer's statements of the same money are shown side by side and never
+added.
+
+Details, each checked on the export:
+
+- **Filings and amendments.** `CVR_LOBBY_DISCLOSURE_CD`, FORM_TYPE F625 or
+  F635. Winner = `MAX(AMEND_ID)` per FILING_ID taken from the *cover page*,
+  and payment rows count only at that AMEND_ID. In 19 in-cycle filings the
+  latest cover has no payment rows and its summary says $0.00: all payments
+  were withdrawn. Taking the winner from `LPAY_CD` itself would add
+  $227,227.50 that the filer took back. 126 filings have payment rows with
+  no cover at all ($2,084,577.68 all-time): excluded, listed on /lobbying.
+- **In cycle** = the winning cover's FROM_DATE >= 2023-01-01 and THRU_DATE
+  <= 2024-12-31, both readable and in order. Same idea as the approved gift
+  rule: the filing's own period decides, not RPT_DATE (which drops Q4-2024
+  reports filed in January 2025 and pulls in Q4-2022). Periods that cross
+  an edge (78 filings, $1,864,936.46) or are inverted or unreadable (158
+  filings, $4,776,018.18, mostly typo years like 1/1/2103) are excluded
+  and counted on /lobbying under "Left out".
+- **Amount** = `PER_TOTAL` parsed as a decimal. `CUM_TOTAL` is
+  session-to-date and never summed. `FEES_AMT + REIMB_AMT + ADVAN_AMT`
+  disagrees with PER_TOTAL on 562 in-cycle rows and the components are the
+  wrong side (filing 2981817: FEES_AMT 114,000,000.00 vs PER_TOTAL
+  114,000.00). 2 in-cycle rows have a non-numeric PER_TOTAL (shifted
+  columns) and count as $0.
+- **MEMO_CODE 'Y' rows are counted.** The CAL format labels the field
+  "Memo Amount? (Date/Amount are informational only)" and uses Y/N here,
+  not the X that marks a sub-itemization on campaign schedules. 10,350 of
+  10,357 'Y' rows carry a MEMO_REFNO: a text memo is attached. Checked
+  against each filing's own summary line (SMRY_CD F625P2 / F635P3B line 0):
+  the sum *including* Y matches on 1,398 of 1,562 F625 filings that have
+  Y rows, excluding on 31; on F635, 1,135 of 1,140 vs 72. In cycle, Y rows
+  are $14,679,493.69.
+- **Who is who.** Firm = FILER_ID of an F625 cover; employer = FILER_ID of
+  an F635 cover; display name = FILER_NAML on the latest in-cycle cover.
+  The counterparty on both schedules is `EMPLR_NAML` (EMPLR_ID is blank on
+  every F635P3B row but 3 all-time). A counterparty name is resolved to a
+  filer id only when its folded form (upper, trim, collapse spaces) equals
+  a folded FILER_NAML that exactly one in-cycle F625/F635 filer used on its
+  own cover pages. Nothing looser: "WEIDEMAN GROUP" and "WEIDEMAN GROUP,
+  INC." stay apart.
+- **Match test** = per (firm, employer, FROM_DATE, THRU_DATE): the F625P2
+  sum vs the F635P3B sum, to the cent. Result on the 2026-12-29 export:
+  18,138 of 47,446 employer-firm quarters agree (38.2%); 3,293 of 7,776
+  pairs have both sides. Largest misses are the same payment placed in
+  neighbouring quarters (CATALYST / CALIFORNIA BUSINESS ROUNDTABLE,
+  $120,000: filings 2852706/2852575 vs 2883423/2881759) and spelling.
+- **Duplicate filings** (same filer, form and period under two FILING_IDs
+  instead of an amendment): 21 groups, 42 filings, $1,235,849.80. Kept as
+  filed; not de-duplicated.
+- **Numbers (2026-12-29 export):** F625P2 34,632 rows on 3,083 filings,
+  $633,341,243.35; F635P3B 32,795 rows on 27,765 filings, $609,343,332.89.
+  419 firms and 3,865 employers with at least one payment row. Payment rows
+  add up to the filing's own summary line on 3,063 of 3,092 F625 and
+  27,072 of 27,788 F635 filings (checker's count).
+- **Independent check.** A separate agent computed the same things from
+  the raw Parquet with its own SQL before this section was written. Top 5
+  firms, top 7 employers and the largest pair agree to the cent. The only
+  difference: the checker let 36 filings with inverted periods (typo years,
+  e.g. 1/1/2103 to 3/31/2013) through its date test, adding 56 rows and
+  $852,386.20; this build excludes them as unreadable. The checker's own
+  "bad dates" note flagged inverted periods, so the rule here follows it.
+- **Not loaded:** Form 615 (lobbyist), Form 645 (payers), lobbying expenses
+  and gifts (LEXP_CD, LOTH_CD, LATT_CD), lobbyist contributions to
+  candidates. The registry tables only hold SESSION_ID 1999.
 
 
 ## Explore lists — built 2027-01-01 (prompts/21-explore-by-clicking.md)

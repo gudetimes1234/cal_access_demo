@@ -38,6 +38,11 @@ defmodule CalAccessWeb.Router do
     # -- ballot_measures --
     live "/measures", BallotMeasuresLive, :index
     live "/measures/:key", BallotMeasuresLive, :show
+    live "/lobbying", LobbyingLive, :index
+    live "/lobbying/firms", LobbyingLive, :firms
+    live "/lobbying/firms/:id", LobbyingLive, :firm
+    live "/lobbying/employers", LobbyingLive, :employers
+    live "/lobbying/employers/:id", LobbyingLive, :employer
     # -- end ballot_measures --
 
     # -- advanced_search --

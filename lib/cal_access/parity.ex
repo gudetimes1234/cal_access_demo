@@ -97,15 +97,20 @@ defmodule CalAccess.Parity do
           row(
             "Lobbyist / firm / employer registry",
             "LOBBYIST_FIRM1/2/3_CD, LOBBYIST_EMPLOYER1/2/3_CD, LOBBYIST_FIRM_EMPLOYER*_CD",
-            :not_built,
-            nil
+            :not_in_export,
+            "every registry row in the export carries SESSION_ID 1999; firms and employers come from Form 625/635 cover pages instead"
           ),
-          row("Lobbying disclosure filings", "CVR_LOBBY_DISCLOSURE_CD (217 MB)", :not_built, nil),
+          row(
+            "Lobbying disclosure filings",
+            "CVR_LOBBY_DISCLOSURE_CD (217 MB)",
+            :built,
+            "Forms 625 and 635 with a 2023-2024 reporting period; Forms 615 and 645 not loaded"
+          ),
           row(
             "Payments to/from lobbying firms",
             "LPAY_CD, LEXP_CD, LOTH_CD, LATT_CD",
-            :not_built,
-            nil
+            :partial,
+            "payments (LPAY_CD: F625P2 and F635P3B) built, both sides shown side by side; lobbying expenses and gifts (LEXP/LOTH/LATT) not loaded"
           ),
           row(
             "Lobbyist contributions to candidates",
