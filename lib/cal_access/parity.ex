@@ -24,20 +24,20 @@ defmodule CalAccess.Parity do
           row(
             "Committee page — cash on hand, loans",
             "SMRY_CD (other line items)",
-            :not_built,
-            nil
+            :built,
+            "per filing, never summed across filings"
           ),
           row(
             "Committee page — contributions made",
-            "RCPT_CD, read the other direction",
-            :not_built,
-            "needs its own amendment-behavior check, not reused from gifts received"
+            "EXPN_CD Schedule D (not RCPT_CD read backwards)",
+            :built,
+            "its own amendment-behavior check; filing set derived from CVR, not joined to `filings`"
           ),
           row(
             "Committee page — expenditures made (spending)",
             "EXPN_CD (3.16 GB)",
-            :not_built,
-            nil
+            :built,
+            "Schedule E; Schedule G shown separately, never summed in"
           ),
           row(
             "Committee filing history — every filing, every form type",

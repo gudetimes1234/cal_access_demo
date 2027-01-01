@@ -27,9 +27,9 @@ the table is already sitting in the Parquet lake, not that it's missing.
 | Donor search (type a name, see their gifts) | `RCPT_CD`, `CVR_CAMPAIGN_DISCLOSURE_CD` | **Built** |
 | Committee page — contributions received, itemized | same as above | **Built** |
 | Committee page — reported totals (Schedule A/C lines 1-3, "as reported") | `SMRY_CD` | **Built** |
-| Committee page — cash on hand, loans, other summary-page lines | `SMRY_CD` (other line items) | **Not built** |
-| Committee page — contributions made (this committee giving to others) | `RCPT_CD` read the other direction — needs its own amendment-behavior check, not reused from gifts received | **Not built** |
-| Committee page — expenditures made (spending) | `EXPN_CD` (3.16 GB, the largest table after `RCPT_CD`) | **Not built** |
+| Committee page — cash on hand, loans, other summary-page lines | `SMRY_CD` (other line items) | **Built** — per filing, this-period and calendar-year kept separate, never summed across filings. |
+| Committee page — contributions made (this committee giving to others) | `EXPN_CD` Schedule D — **not** `RCPT_CD` read backwards; got its own amendment-behavior check and its own filing set (derived from `CVR_CAMPAIGN_DISCLOSURE_CD`, not joined to `filings`, since 31.8% of spending filings have no gift row) | **Built** — 99.49% match vs `SMRY_CD`'s own Schedule D total, across all 7,658 loaded filings. |
+| Committee page — expenditures made (spending) | `EXPN_CD` (3.16 GB, the largest table after `RCPT_CD`) | **Built** — Schedule E itemized, 99.99% match vs `SMRY_CD` across all 12,541 loaded filings; Schedule G (payments by agent) shown separately, never summed in. |
 | Committee filing history — every filing, every form type | `FILER_FILINGS_CD` | **Built** — filings since 2015-01-01 only; all years measured 238.9 MB, over the 150 MB section budget. See `/filings/:filer_id` and the committee page. |
 | Candidate page | `FILERNAME_CD`, `FILER_TO_FILER_TYPE_CD` | **Built** — `/candidates` (search) and `/candidates/:filer_id`. |
 | Candidate ↔ committee linkage | `FILER_LINKS_CD` — **not** `CAND_ID` on the cover page, which is 0.19% filled (1,402 of 727,757 rows) | **Built** — direction resolved via `filer_type`, not `FILER_ID_A`/`B` position (91.7% of `abs(LINK_TYPE)=12011` rows resolve). See docs/rules.md "Candidates". |
