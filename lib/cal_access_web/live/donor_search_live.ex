@@ -50,9 +50,14 @@ defmodule CalAccessWeb.DonorSearchLive do
     {:noreply, socket |> assign(:result, {:error, :failed}) |> assign(:searching, false)}
   end
 
-  # A failed or timed-out query shows a message instead of crashing the view.
+  # A failed or timed-out query shows a message instead of crashing the
+  # view. Logs its own wall-clock time -- how else would we know whether a
+  # slow page was the query or everything around it?
   defp safe_search(q) do
-    Search.search(q)
+    require Logger
+    {us, result} = :timer.tc(fn -> Search.search(q) end)
+    Logger.info("donor search #{inspect(q)} took #{Float.round(us / 1000, 1)} ms")
+    result
   rescue
     e ->
       require Logger
