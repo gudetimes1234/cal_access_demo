@@ -43,15 +43,18 @@ defmodule CalAccessWeb.Layouts do
       |> assign(:repo_url, @repo_url)
 
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
+    <header class="navbar px-4 sm:px-6 lg:px-8 flex-wrap">
       <div class="flex-1">
         <a href="/" class="flex w-fit items-center gap-2">
-          <span class="text-lg font-semibold">CalAccess donor search</span>
-          <span class="badge badge-ghost badge-sm">unofficial</span>
+          <span class="text-lg font-semibold">CalAccess unofficial</span>
         </a>
       </div>
       <div class="flex-none">
-        <ul class="flex px-1 space-x-4 items-center">
+        <ul class="flex px-1 space-x-4 items-center flex-wrap" id="site-nav">
+          <li><a href="/" class="link">Donors</a></li>
+          <li><a href="/candidates" class="link">Candidates</a></li>
+          <li><a href="/late" class="link">Late filings</a></li>
+          <li><a href="/status" class="link">Status</a></li>
           <li>
             <a href={@repo_url} class="btn btn-ghost" target="_blank" rel="noopener">Source on GitHub</a>
           </li>
