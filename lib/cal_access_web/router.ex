@@ -21,6 +21,10 @@ defmodule CalAccessWeb.Router do
     live "/", DonorSearchLive, :index
     live "/committees/:filer_id", CommitteeLive, :show
     get "/status", StatusController, :index
+
+    # -- late_filings --
+    live "/late", LateFilingsLive, :index
+    # -- end late_filings --
   end
 
   # Other scopes may use custom stacks.

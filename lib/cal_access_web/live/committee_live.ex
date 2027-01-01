@@ -161,6 +161,12 @@ defmodule CalAccessWeb.CommitteeLive do
           </button>
         </div>
       </section>
+
+      <.live_component
+        module={CalAccessWeb.LateFilingsComponents}
+        id="late-filings"
+        filer_id={@c.filer_id}
+      />
     </div>
     """
   end
