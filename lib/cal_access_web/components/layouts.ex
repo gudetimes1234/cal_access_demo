@@ -33,40 +33,63 @@ defmodule CalAccessWeb.Layouts do
 
   slot :inner_block, required: true
 
+  @repo_url "https://github.com/gudetimes1234/cal_access_demo"
+
   def app(assigns) do
+    assigns =
+      assigns
+      |> assign(:data_as_of, CalAccess.Meta.data_as_of())
+      |> assign(:repo_url, @repo_url)
+
     ~H"""
     <header class="navbar px-4 sm:px-6 lg:px-8">
       <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
+        <a href="/" class="flex w-fit items-center gap-2">
+          <span class="text-lg font-semibold">CalAccess donor search</span>
+          <span class="badge badge-ghost badge-sm">unofficial</span>
         </a>
       </div>
       <div class="flex-none">
         <ul class="flex px-1 space-x-4 items-center">
           <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
+            <a href={@repo_url} class="btn btn-ghost" target="_blank" rel="noopener">Source on GitHub</a>
           </li>
           <li>
             <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://phoenix.hexdocs.pm/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
           </li>
         </ul>
       </div>
     </header>
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
+    <main class="px-4 py-10 sm:px-6 lg:px-8">
+      <div class="mx-auto max-w-3xl space-y-4">
         {render_slot(@inner_block)}
       </div>
     </main>
+
+    <footer class="px-4 py-8 sm:px-6 lg:px-8 text-sm opacity-70" id="site-notice">
+      <div class="mx-auto max-w-3xl space-y-1">
+        <p>
+          <strong>Unofficial.</strong>
+          Not affiliated with or endorsed by the California Secretary of State. Built from the public <a
+            href="https://campaignfinance.cdn.sos.ca.gov/dbwebexport.zip"
+            class="link"
+          >CAL-ACCESS export</a>;
+          the totals have not been fully checked against the official filings. Every gift links to its PDF.
+        </p>
+        <p :if={@data_as_of}>Data as of {@data_as_of} (2023–2024 cycle).</p>
+        <p>
+          <a href={@repo_url} class="link">Source and how to run it yourself</a>
+          &middot; part of
+          <a
+            href="https://wecouldhavebuiltthat.github.io/projects/cal-access-replacement/"
+            class="link"
+          >
+            We Could've Built That
+          </a>
+        </p>
+      </div>
+    </footer>
 
     <.flash_group flash={@flash} />
     """

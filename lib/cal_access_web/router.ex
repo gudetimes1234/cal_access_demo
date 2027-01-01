@@ -8,6 +8,7 @@ defmodule CalAccessWeb.Router do
     plug :put_root_layout, html: {CalAccessWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
+    plug CalAccessWeb.Plugs.BlockBots
   end
 
   pipeline :api do

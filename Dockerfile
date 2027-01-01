@@ -55,6 +55,8 @@ RUN mix deps.compile
 RUN mix assets.setup
 
 COPY priv priv
+# The SQLite file is copied into the runner stage below, not into the release's priv/.
+RUN rm -rf priv/data
 
 COPY lib lib
 
@@ -96,6 +98,10 @@ ENV MIX_ENV="prod"
 
 # Only copy the final release from the build stage
 COPY --from=builder --chown=nobody:root /app/_build/${MIX_ENV}/rel/cal_access ./
+
+# The read-only datastore built by `mix calaccess.build_sqlite` (git-ignored, ~311 MB).
+# Each image carries its own data; rolling back an image rolls back the data with it.
+COPY --chown=nobody:root priv/data/calaccess.sqlite3 /app/data/calaccess.sqlite3
 
 USER nobody
 

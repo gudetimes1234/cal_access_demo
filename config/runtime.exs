@@ -59,6 +59,9 @@ if config_env() == :prod do
     journal_mode: :delete,
     cache_size: -64_000,
     temp_store: :memory,
+    # Query time limit: a statement that runs longer is abandoned and the
+    # connection replaced, so one slow search cannot hold the box.
+    timeout: 5_000,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "4")
 
   # The secret key base is used to sign/encrypt cookies and other secrets.

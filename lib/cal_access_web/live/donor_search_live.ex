@@ -17,13 +17,23 @@ defmodule CalAccessWeb.DonorSearchLive do
       if String.trim(q) == "" do
         nil
       else
-        Search.search(q)
+        safe_search(q)
       end
 
     {:noreply,
      socket
      |> assign(:query, q)
      |> assign(:result, result)}
+  end
+
+  # A failed or timed-out query shows a message instead of crashing the view.
+  defp safe_search(q) do
+    Search.search(q)
+  rescue
+    e ->
+      require Logger
+      Logger.error("donor search failed for #{inspect(q)}: #{Exception.message(e)}")
+      {:error, :failed}
   end
 
   @impl true
@@ -47,6 +57,10 @@ defmodule CalAccessWeb.DonorSearchLive do
 
         <div :if={@result == {:error, :too_short}} class="text-sm opacity-70">
           Type at least 3 characters
+        </div>
+
+        <div :if={@result == {:error, :failed}} class="alert alert-warning text-sm" id="search-error">
+          The search did not finish. Try again, or add more of the name to narrow it.
         </div>
 
         <div :if={match?({:ok, %{groups: []}}, @result)} class="text-sm opacity-70">

@@ -5,7 +5,7 @@ defmodule CalAccessWeb.CommitteeLive do
 
   @impl true
   def mount(%{"filer_id" => filer_id}, _session, socket) do
-    {:ok, socket |> assign(:filer_id, filer_id) |> load(1, 1)}
+    {:ok, socket |> assign(:filer_id, filer_id) |> assign(:noindex, true) |> load(1, 1)}
   end
 
   @impl true
@@ -24,10 +24,21 @@ defmodule CalAccessWeb.CommitteeLive do
 
   defp load(socket, gifts_page, filings_page) do
     result =
-      Filers.committee(socket.assigns.filer_id,
-        gifts_page: gifts_page,
-        filings_page: filings_page
-      )
+      try do
+        Filers.committee(socket.assigns.filer_id,
+          gifts_page: gifts_page,
+          filings_page: filings_page
+        )
+      rescue
+        e ->
+          require Logger
+
+          Logger.error(
+            "committee page failed for #{socket.assigns.filer_id}: #{Exception.message(e)}"
+          )
+
+          {:error, :failed}
+      end
 
     assign(socket, :result, result)
   end
@@ -39,6 +50,15 @@ defmodule CalAccessWeb.CommitteeLive do
       <div class="max-w-3xl mx-auto py-8 space-y-6" id="committee-page">
         <div :if={@result == {:error, :not_found}} class="text-sm opacity-70">
           No committee found for filer {@filer_id}
+        </div>
+
+        <div
+          :if={@result == {:error, :failed}}
+          class="alert alert-warning text-sm"
+          id="committee-error"
+        >
+          This page did not load. Reload to try again.
+          <.link navigate={~p"/"} class="link">Back to donor search</.link>
         </div>
 
         <div :if={match?({:ok, _}, @result)}>

@@ -8,6 +8,7 @@ config :cal_access, CalAccess.Repo,
   journal_mode: :delete,
   cache_size: -64_000,
   temp_store: :memory,
+  timeout: 5_000,
   pool_size: 4,
   stacktrace: true,
   show_sensitive_data_on_connection_error: true

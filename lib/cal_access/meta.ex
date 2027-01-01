@@ -19,4 +19,27 @@ defmodule CalAccess.Meta do
       _ -> nil
     end
   end
+
+  @doc """
+  The newest report date in the loaded filings, shown on every page.
+  The file is read-only, so the value is cached for the life of the VM.
+  Returns nil (and caches nothing) if the database cannot be read.
+  """
+  def data_as_of do
+    case :persistent_term.get({__MODULE__, :data_as_of}, :miss) do
+      :miss ->
+        value =
+          try do
+            get("data_as_of")
+          rescue
+            _ -> nil
+          end
+
+        if value, do: :persistent_term.put({__MODULE__, :data_as_of}, value)
+        value
+
+      value ->
+        value
+    end
+  end
 end
