@@ -294,7 +294,7 @@ defmodule CalAccessWeb.CommitteeLive do
 
       <ul class="list-disc list-inside text-sm space-y-1" id="committee-spending-list">
         <li :for={p <- @spending.rows}>
-          {money(p.amount)} on {p.expn_date} to {p.payee}
+          {money(p.amount)} <span :if={p.expn_date}>on {p.expn_date} </span>to {p.payee}
           <span :if={p.city}>({p.city}, {p.state})</span>
           <span :if={p.expn_code_label}>— {p.expn_code_label}</span>
           — <.link href={p.pdf_url} target="_blank" class="link">PDF</.link>
@@ -319,7 +319,7 @@ defmodule CalAccessWeb.CommitteeLive do
         </div>
         <ul class="list-disc list-inside text-sm space-y-1 opacity-70">
           <li :for={p <- @spending.agent_rows}>
-            {money(p.amount)} on {p.expn_date} to {p.payee} —
+            {money(p.amount)} <span :if={p.expn_date}>on {p.expn_date} </span>to {p.payee} —
             <.link href={p.pdf_url} target="_blank" class="link">PDF</.link>
           </li>
         </ul>
@@ -343,7 +343,7 @@ defmodule CalAccessWeb.CommitteeLive do
 
       <ul class="list-disc list-inside text-sm space-y-1" id="committee-contributions-made-list">
         <li :for={c <- @contributions_made.rows}>
-          {money(c.amount)} on {c.expn_date} to {c.recipient}
+          {money(c.amount)} <span :if={c.expn_date}>on {c.expn_date} </span>to {c.recipient}
           <span :if={c.support_oppose}>({c.support_oppose})</span>
           <span :if={c.recipient_cmte_id}>
             —
