@@ -2,6 +2,8 @@ defmodule CalAccessWeb.DonorSearchLive do
   use CalAccessWeb, :live_view
 
   alias CalAccess.Search
+  alias CalAccess.Explore
+  import CalAccessWeb.HomeLists
 
   @min_query_length 3
 
@@ -11,7 +13,8 @@ defmodule CalAccessWeb.DonorSearchLive do
      socket
      |> assign(:query, "")
      |> assign(:result, nil)
-     |> assign(:searching, false)}
+     |> assign(:searching, false)
+     |> assign_home_lists()}
   end
 
   @impl true
@@ -60,6 +63,32 @@ defmodule CalAccessWeb.DonorSearchLive do
   # A failed or timed-out query shows a message instead of crashing the
   # view. Logs its own wall-clock time -- how else would we know whether a
   # slow page was the query or everything around it?
+  defp assign_home_lists(socket) do
+    assign(socket, :home, %{
+      donors: Explore.top_donors(10),
+      committees: Explore.top_committees(10),
+      gifts: Explore.biggest_gifts(10),
+      measures: measures_for_home()
+    })
+  rescue
+    e ->
+      require Logger
+      Logger.error("home lists failed: #{Exception.message(e)}")
+      assign(socket, :home, nil)
+  end
+
+  defp measures_for_home do
+    CalAccess.BallotMeasures.grouped()
+    |> Enum.take(10)
+    |> Enum.map(fn g ->
+      %{
+        anchor: "measure-" <> String.replace(g.key, ~r/[^A-Za-z0-9]/, "-"),
+        label: "Measure #{g.number} · #{g.place} · election #{g.election}",
+        committees: length(g.committees)
+      }
+    end)
+  end
+
   defp safe_search(q) do
     require Logger
     {us, result} = :timer.tc(fn -> Search.search(q) end)
@@ -91,6 +120,17 @@ defmodule CalAccessWeb.DonorSearchLive do
             class="input input-bordered w-full"
           />
         </form>
+
+        <.home_lists
+          :if={@query == "" && @home}
+          donors={@home.donors}
+          committees={@home.committees}
+          gifts={@home.gifts}
+          measures={@home.measures}
+        />
+        <div :if={@query == "" && is_nil(@home)} class="text-sm opacity-70" id="home-lists-error">
+          The browse lists did not load. Try again.
+        </div>
 
         <div :if={@searching} class="text-sm opacity-70" id="search-status">
           Searching…

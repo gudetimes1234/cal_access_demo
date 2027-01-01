@@ -430,3 +430,25 @@ Checked on the 2026-12-29 export before writing any code:
 - **Separate-agent check:** not done; required by the brief before this
   section ships.
 
+
+## Explore lists — built 2027-01-01 (prompts/21-explore-by-clicking.md)
+
+Section `priv/sections/60_explore`: `donor_groups`, `committee_totals`,
+`city_totals`, `employer_totals`, all derived from the already-classified
+`contributions` table, so the gift rules apply by construction.
+
+- Everything is "itemized gifts we loaded, 2023-2024". Clean gifts only;
+  flagged Form 496 gifts are counted (`flagged_count`) but in no total.
+- Donor groups are exact `(ctrib_naml, ctrib_namf, ctrib_city, ctrib_emp)`
+  as written, same as donor search. No merging of spellings; the pages say
+  one donor may appear more than once.
+- `committee_totals` is one row per filer of a campaign-disclosure filing,
+  named by the cover name of its latest loaded filing. "Surprise me" picks
+  only from rows with `gift_count > 0`, so it can only land on a committee.
+- City totals group on `lower(trim(city))`, displayed as the most common
+  spelling. Employer totals likewise; `is_placeholder = 1` for blank, None,
+  N/A, NA, N.A., Retired, Not employed, Unemployed, Not applicable,
+  Homemaker. Those are listed separately, never as employers.
+- Money passed between committees can appear twice (once as a gift to the
+  middle committee, once to the final one); the pages say so.
+- Not yet checked against official filings.

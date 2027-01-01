@@ -52,7 +52,9 @@ defmodule CalAccessWeb.Layouts do
       <%!-- Phones: the nav takes its own full row and wraps; never wider than the screen. --%>
       <div class="w-full sm:w-auto sm:flex-none min-w-0">
         <ul class="flex px-1 gap-x-4 gap-y-1 items-center flex-wrap" id="site-nav">
-          <li><a href="/" class="link">Donors</a></li>
+          <li><a href="/" class="link">Home</a></li>
+          <li><a href="/donors" class="link">Donors</a></li>
+          <li><a href="/committees" class="link">Committees</a></li>
           <li><a href="/candidates" class="link">Candidates</a></li>
           <li><a href="/late" class="link">Late filings</a></li>
           <li><a href="/measures" class="link">Measures</a></li>

@@ -41,6 +41,15 @@ defmodule CalAccessWeb.Router do
 
     # -- advanced_search --
     live "/search", AdvancedSearchLive, :index
+
+    # Browse without typing (prompts/21-explore-by-clicking.md).
+    live "/donors", BrowseLive, :donors
+    live "/donors/:id", DonorLive, :show
+    live "/committees", BrowseLive, :committees
+    live "/cities", BrowseLive, :cities
+    live "/employers", BrowseLive, :employers
+    live "/parties", BrowseLive, :parties
+    get "/surprise", SurpriseController, :index
     # -- end advanced_search --
   end
 
