@@ -95,7 +95,8 @@ defmodule CalAccess.Search do
       GROUP BY 1, 2, 3, 4
     )
     SELECT * FROM g
-    ORDER BY ctrib_naml, ctrib_namf, ctrib_city, ctrib_emp
+    ORDER BY lower(ctrib_naml) COLLATE "C", lower(ctrib_namf) COLLATE "C",
+             lower(ctrib_city) COLLATE "C", lower(ctrib_emp) COLLATE "C"
     LIMIT #{@group_limit + 1}
     """
 
