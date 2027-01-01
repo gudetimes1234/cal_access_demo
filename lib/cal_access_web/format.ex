@@ -37,7 +37,12 @@ defmodule CalAccessWeb.Format do
 
   @doc "\"1 committee\", \"2 committees\". Regular plurals only."
   def plural(1, noun), do: "1 #{noun}"
-  def plural(n, noun), do: "#{n} #{noun}s"
+  def plural(n, noun), do: "#{count(n)} #{noun}s"
+
+  @doc "A count with thousands separators: 47,446."
+  def count(n) when is_integer(n) and n < 0, do: "-" <> count(-n)
+  def count(n) when is_integer(n), do: group_thousands(Integer.to_string(n))
+  def count(other), do: to_string(other)
 
   @doc """
   Cuts a very long committee name for lists (full name stays on its own

@@ -2,7 +2,7 @@ defmodule CalAccessWeb.LobbyingLive do
   use CalAccessWeb, :live_view
 
   alias CalAccess.Lobbying
-  import CalAccessWeb.Format, only: [money: 1, plural: 2, shorten: 1]
+  import CalAccessWeb.Format, only: [money: 1, plural: 2, shorten: 1, count: 1]
 
   @impl true
   def mount(_params, _session, socket) do
@@ -88,7 +88,9 @@ defmodule CalAccessWeb.LobbyingLive do
             </div>
           </div>
           <div class="sm:col-span-2 opacity-70" id="lobbying-match">
-            Where both sides name each other, the two statements agree to the cent in {@summary.agree} of {@summary.periods} employer-firm quarters ({@summary.match_rate}%).
+            Where both sides name each other, the two statements agree to the cent in {count(
+              @summary.agree
+            )} of {count(@summary.periods)} employer-firm quarters ({@summary.match_rate}%).
             Most misses are the same payment placed in neighbouring quarters, or a name spelled differently on the two forms.
           </div>
         </div>
