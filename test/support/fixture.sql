@@ -8,7 +8,8 @@
 
 INSERT INTO meta (key, value) VALUES
   ('source_cycle', '2023-2024'),
-  ('data_as_of', '2023-08-29'),
+  ('data_as_of', '2026-12-29'),
+  ('newest_loaded_filing_date', '2023-08-29'),
   ('zip_sha256', 'fixture'),
   ('built_at', '2026-01-01T00:00:00Z'),
   ('rcpt_rows_read', '31'), ('rcpt_rows_loaded', '31'), ('rcpt_rows_rejected', '0');

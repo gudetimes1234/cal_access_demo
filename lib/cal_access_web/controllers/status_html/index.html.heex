@@ -1,0 +1,36 @@
+<Layouts.app flash={@flash}>
+  <div class="max-w-3xl mx-auto py-8 space-y-6" id="parity-status">
+    <div>
+      <.link navigate={~p"/"} class="link text-sm">&larr; back to donor search</.link>
+      <h1 class="text-2xl font-semibold mt-1">What's built so far</h1>
+      <p class="text-sm opacity-70 mt-2">
+        Matched against every section of the real Cal-Access site, so volunteers can see what's
+        left. "Matched" means the same lookup is possible here, never that the page looks the
+        same. Full detail, including why each row is marked the way it is: <a
+          href="https://github.com/gudetimes1234/cal_access_demo/blob/main/docs/parity.md"
+          class="link"
+          target="_blank"
+          rel="noopener"
+        >
+          docs/parity.md
+        </a>.
+      </p>
+    </div>
+
+    <section :for={group <- @sections} class="space-y-3" id={"parity-" <> slug(group.category)}>
+      <h2 class="text-lg font-semibold">{group.category}</h2>
+      <div class="space-y-2">
+        <div :for={row <- group.rows} class="border rounded p-3 text-sm space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-medium">{row.name}</div>
+            <span class={["badge badge-sm", elem(status_label(row.status), 1)]}>
+              {elem(status_label(row.status), 0)}
+            </span>
+          </div>
+          <div class="opacity-70">Needs: {row.needs}</div>
+          <div :if={row.note} class="opacity-70">{row.note}</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</Layouts.app>

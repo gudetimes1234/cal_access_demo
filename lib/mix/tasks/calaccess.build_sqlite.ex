@@ -68,6 +68,10 @@ defmodule Mix.Tasks.Calaccess.BuildSqlite do
     Mix.shell().info("zip SHA-256: #{sha256}")
     timings = timings ++ [{"sha256", t}]
 
+    {t, export_generated_at} = timed(fn -> export_generated_at(zip_path) end)
+    Mix.shell().info("export generated at (zip's own file dates): #{export_generated_at}")
+    timings = timings ++ [{"read zip's internal file dates", t}]
+
     {t, _} =
       timed(fn ->
         Mix.Task.run("calaccess.extract_tables", [
@@ -106,6 +110,7 @@ defmodule Mix.Tasks.Calaccess.BuildSqlite do
             "sqlite_path" => tmp_path,
             "zip_sha256" => sha256,
             "source_cycle" => cycle,
+            "export_generated_at" => export_generated_at,
             "built_at" =>
               DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.to_iso8601()
           },
@@ -198,6 +203,26 @@ defmodule Mix.Tasks.Calaccess.BuildSqlite do
     File.rm(tmp_script)
     Mix.shell().info(out)
     if status != 0, do: Mix.raise("DuckDB step failed")
+  end
+
+  @doc false
+  # The state's own export date: the newest mtime among the zip's
+  # entries. CAL-ACCESS writes every table in one run (DATA/*.TSV all
+  # carry that run's timestamp, confirmed on the 2026-12-29 export: every
+  # .TSV has that day's date), so the single newest file date is the day
+  # the export was generated -- not any date found inside the data, which
+  # can lag behind it by however long a filing takes to get processed.
+  def export_generated_at(zip_path) do
+    {:ok, entries} = :zip.table(String.to_charlist(zip_path))
+
+    entries
+    |> Enum.flat_map(fn
+      {:zip_file, _name, info, _comment, _offset, _comp_size} -> [elem(info, 5)]
+      _ -> []
+    end)
+    |> Enum.max()
+    |> then(fn {{y, m, d}, _time} -> Date.new!(y, m, d) end)
+    |> Date.to_iso8601()
   end
 
   defp sha256_of(path) do

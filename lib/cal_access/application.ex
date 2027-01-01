@@ -10,6 +10,9 @@ defmodule CalAccess.Application do
     children = [
       CalAccessWeb.Telemetry,
       CalAccess.Repo,
+      # Temporary: warms the OS page cache and query planner once, right
+      # after Repo starts, then exits. Never blocks the Endpoint starting.
+      {Task, &CalAccess.Warmup.run/0},
       {DNSCluster, query: Application.get_env(:cal_access, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: CalAccess.PubSub},
       # Start a worker by calling: CalAccess.Worker.start_link(arg)

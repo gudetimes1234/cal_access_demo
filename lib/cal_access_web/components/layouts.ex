@@ -39,6 +39,7 @@ defmodule CalAccessWeb.Layouts do
     assigns =
       assigns
       |> assign(:data_as_of, CalAccess.Meta.data_as_of())
+      |> assign(:newest_loaded_filing_date, CalAccess.Meta.newest_loaded_filing_date())
       |> assign(:repo_url, @repo_url)
 
     ~H"""
@@ -77,7 +78,12 @@ defmodule CalAccessWeb.Layouts do
           >CAL-ACCESS export</a>;
           the totals have not been fully checked against the official filings. Every gift links to its PDF.
         </p>
-        <p :if={@data_as_of}>Data as of {@data_as_of} (2023–2024 cycle).</p>
+        <p :if={@data_as_of}>
+          Data as of {@data_as_of}, the day the Secretary of State generated this export (2023–2024 cycle).
+          <span :if={@newest_loaded_filing_date}>
+            Newest filing we loaded a gift from: {@newest_loaded_filing_date}.
+          </span>
+        </p>
         <p>
           <a href={@repo_url} class="link">Source and how to run it yourself</a>
           &middot; part of

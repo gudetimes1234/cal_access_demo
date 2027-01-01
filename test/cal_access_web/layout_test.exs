@@ -7,7 +7,8 @@ defmodule CalAccessWeb.LayoutTest do
       assert html =~ "CalAccess donor search"
       assert html =~ "https://github.com/gudetimes1234/cal_access_demo"
       assert html =~ "Unofficial."
-      assert html =~ "Data as of 2023-08-29"
+      assert html =~ "Data as of 2026-12-29"
+      assert html =~ "Newest filing we loaded a gift from: 2023-08-29"
       refute html =~ "phoenixframework.org"
     end
   end

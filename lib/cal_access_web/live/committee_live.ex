@@ -98,12 +98,18 @@ defmodule CalAccessWeb.CommitteeLive do
           </div>
           <div :if={f.smry}>
             <div>
-              Schedule A (monetary): itemized ${f.smry.monetary.itemized}, unitemized ${f.smry.monetary.unitemized}, total ${f.smry.monetary.total}
+              Schedule A (monetary): itemized {money(f.smry.monetary.itemized)}, unitemized {money(
+                f.smry.monetary.unitemized
+              )}, total {money(f.smry.monetary.total)}
             </div>
             <div>
-              Schedule C (nonmonetary): itemized ${f.smry.nonmonetary.itemized}, unitemized ${f.smry.nonmonetary.unitemized}, total ${f.smry.nonmonetary.total}
+              Schedule C (nonmonetary): itemized {money(f.smry.nonmonetary.itemized)}, unitemized {money(
+                f.smry.nonmonetary.unitemized
+              )}, total {money(f.smry.nonmonetary.total)}
             </div>
-            <div class="font-medium">Total contributions (as reported): ${f.smry.combined_total}</div>
+            <div class="font-medium">
+              Total contributions (as reported): {money(f.smry.combined_total)}
+            </div>
           </div>
           <div :if={!f.smry} class="opacity-70">No SMRY totals reported for this filing</div>
         </div>
@@ -123,13 +129,13 @@ defmodule CalAccessWeb.CommitteeLive do
       <section id="committee-gifts" class="space-y-3">
         <h2 class="text-lg font-semibold">Itemized gifts we loaded, 2023-2024</h2>
         <div class="text-sm font-medium">
-          Sum: ${@c.gifts.clean_total} ({@c.gifts.total_clean_count} gifts) — our itemized sum, not the
+          Sum: {money(@c.gifts.clean_total)} ({@c.gifts.total_clean_count} gifts) — our itemized sum, not the
           committee's reported total (see Filings above for that)
         </div>
 
         <ul class="list-disc list-inside text-sm space-y-1" id="committee-gift-list">
           <li :for={g <- @c.gifts.clean}>
-            ${g.amount} on {g.rcpt_date} from {g.donor} —
+            {money(g.amount)} on {g.rcpt_date} from {g.donor} —
             <.link href={g.pdf_url} target="_blank" class="link">PDF</.link>
           </li>
         </ul>
@@ -138,7 +144,7 @@ defmodule CalAccessWeb.CommitteeLive do
           <div class="text-sm font-medium opacity-70">Flagged — not counted above</div>
           <ul class="list-disc list-inside text-sm space-y-1 opacity-70">
             <li :for={g <- @c.gifts.flagged}>
-              ${g.amount} on {g.rcpt_date} from {g.donor} ({g.flag_label}) —
+              {money(g.amount)} on {g.rcpt_date} from {g.donor} ({g.flag_label}) —
               <.link href={g.pdf_url} target="_blank" class="link">PDF</.link>
             </li>
           </ul>

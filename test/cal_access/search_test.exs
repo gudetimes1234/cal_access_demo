@@ -35,6 +35,17 @@ defmodule CalAccess.SearchTest do
     assert hd(g.clean_gifts).pdf_url =~ "filingid=2827541&amendid=1"
   end
 
+  test "donor groups are ordered by their clean subtotal, largest first" do
+    {:ok, %{groups: groups}} = Search.search("nelson")
+    totals = Enum.map(groups, & &1.clean_total)
+    assert totals == Enum.sort_by(totals, &Decimal.to_float/1, :desc)
+    # Frank Nelson's two $250 gifts (500 total) outrank Betty Nelson's two
+    # $250 gifts counted once each (also 500) only by the name tiebreak --
+    # what matters here is that nobody with a smaller clean subtotal sorts
+    # ahead of somebody with a larger one.
+    assert hd(groups).namf in ["Betty", "Frank"]
+  end
+
   test "same name under different city/employer is marked ambiguous" do
     {:ok, %{groups: groups}} = Search.search("paula alvarez")
     refute Enum.any?(groups, & &1.ambiguous?)

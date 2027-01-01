@@ -70,9 +70,18 @@ INSERT INTO sq.meta (key, value)
   UNION ALL SELECT 'source_cycle', getvariable('source_cycle')
   UNION ALL SELECT 'zip_sha256', getvariable('zip_sha256')
   UNION ALL SELECT 'built_at', getvariable('built_at')
-  -- "data as of": the newest report date among loaded filings, i.e. the
-  -- latest filing the state had published when this zip was exported.
-  UNION ALL SELECT 'data_as_of',
+  -- "data as of": the day the Secretary of State generated this export
+  -- (the zip's own newest internal file timestamp, read by the build task
+  -- before the zip is touched -- see calaccess.build_sqlite.ex). This is
+  -- NOT the newest filing we loaded: a filing can sit unprocessed for
+  -- weeks before an export picks it up, so the export date and the newest
+  -- loaded filing's report date normally differ and neither implies the
+  -- other.
+  UNION ALL SELECT 'data_as_of', getvariable('export_generated_at')
+  -- For comparison only: the newest report date among filings we actually
+  -- loaded a gift from. Shown alongside data_as_of so a reader can see the
+  -- gap for themselves instead of trusting one date to mean both things.
+  UNION ALL SELECT 'newest_loaded_filing_date',
     coalesce((SELECT strftime(max(calaccess_parse_date(c.rpt_date)), '%Y-%m-%d')
               FROM cvr_raw c JOIN cvr_final cf ON cf.stg_id = c.stg_id WHERE cf.bucket = 'loaded'), '')
   UNION ALL SELECT 'rcpt_rows_read', (SELECT count(*) FROM rcpt_raw)::VARCHAR

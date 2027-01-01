@@ -5,12 +5,13 @@ defmodule CalAccessWeb.CommitteeLiveTest do
 
   test "search result links to the committee page, which shows the reported total", %{conn: conn} do
     {:ok, view, _} = live(conn, ~p"/")
-    html = render_change(view, "search", %{"q" => "frank nelson"})
+    render_change(view, "search", %{"q" => "frank nelson"})
+    html = render_async(view)
     assert html =~ ~p"/committees/1457476"
 
     {:ok, page, _} = live(conn, ~p"/committees/1457476")
     assert has_element?(page, "#committee-name", "CASTILLO FOR ASSEMBLY 2024")
-    assert has_element?(page, "#committee-filings", "10492.91")
+    assert has_element?(page, "#committee-filings", "10,492.91")
     assert has_element?(page, "#committee-gift-list a[href*='filingid=2827541&amendid=1']")
   end
 

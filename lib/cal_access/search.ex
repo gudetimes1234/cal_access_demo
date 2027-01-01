@@ -99,12 +99,19 @@ defmodule CalAccess.Search do
         clauses -> "WHERE " <> Enum.join(clauses, " AND ")
       end
 
+    # Largest donor first: the reported subtotal only counts clean gifts
+    # (never a flagged Form 496), so ranking and LIMIT happen on that same
+    # sum -- never on the raw, possibly-flagged total, and never just on
+    # the first 50 rows by name before the sums are known.
     sql = """
-    SELECT c.ctrib_naml, c.ctrib_namf, c.ctrib_city, c.ctrib_emp
+    SELECT c.ctrib_naml, c.ctrib_namf, c.ctrib_city, c.ctrib_emp,
+           sum(CASE WHEN c.unmatched_496_in_period = 0 AND c.possible_duplicate_496 = 0
+                    THEN c.amount_cents ELSE 0 END) AS clean_cents
     #{from_sql}
     #{where_sql}
     GROUP BY 1, 2, 3, 4
-    ORDER BY lower(c.ctrib_naml) NULLS LAST, lower(c.ctrib_namf) NULLS LAST,
+    ORDER BY clean_cents DESC,
+             lower(c.ctrib_naml) NULLS LAST, lower(c.ctrib_namf) NULLS LAST,
              lower(c.ctrib_city) NULLS LAST, lower(c.ctrib_emp) NULLS LAST,
              c.ctrib_naml, c.ctrib_namf, c.ctrib_city, c.ctrib_emp
     LIMIT #{@group_limit + 1}
@@ -113,8 +120,14 @@ defmodule CalAccess.Search do
     %{rows: rows} = Repo.query!(sql, params)
 
     groups =
-      Enum.map(rows, fn [naml, namf, city, emp] ->
-        %{naml: naml, namf: namf, city: city, employer: emp}
+      Enum.map(rows, fn [naml, namf, city, emp, clean_cents] ->
+        %{
+          naml: naml,
+          namf: namf,
+          city: city,
+          employer: emp,
+          clean_total: cents_to_decimal(clean_cents)
+        }
       end)
 
     if length(groups) > @group_limit do
@@ -136,15 +149,15 @@ defmodule CalAccess.Search do
     end)
   end
 
+  # `:clean_total` already comes from fetch_groups' own aggregate (the
+  # same sum the groups were ranked by) -- never recomputed from this
+  # possibly-truncated gift list, so a donor past the display limit can
+  # never silently undercount their own subtotal.
   defp attach_gifts(group) do
     gifts = fetch_gifts(group)
     {clean, flagged} = Enum.split_with(gifts, &(&1.flag_label == nil))
 
-    clean_total =
-      Enum.reduce(clean, Decimal.new(0), fn gift, acc -> Decimal.add(acc, gift.amount) end)
-
     group
-    |> Map.put(:clean_total, clean_total)
     |> Map.put(:clean_gifts, clean)
     |> Map.put(:flagged_gifts, flagged)
   end

@@ -86,6 +86,8 @@ defmodule CalAccessWeb do
       import Phoenix.HTML
       # Core UI components
       import CalAccessWeb.CoreComponents
+      # Money formatting shared by every template
+      import CalAccessWeb.Format, only: [money: 1]
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS
