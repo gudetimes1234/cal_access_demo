@@ -49,3 +49,4 @@ npm-debug.log
 /priv/data/
 .github/workflows/fly-deploy.yml
 .claude/worktrees/
+/.tmp/
