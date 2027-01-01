@@ -84,7 +84,7 @@ defmodule CalAccess.AdvancedSearch do
            """, join_params ++ where_params}
         end
 
-      {us, %{rows: rows}} = :timer.tc(fn -> Repo.query!(sql, params) end)
+      {us, %{rows: rows}} = :timer.tc(fn -> Repo.query!(sql, params, timeout: 20_000) end)
 
       {:ok,
        %{

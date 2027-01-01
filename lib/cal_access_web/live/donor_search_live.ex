@@ -18,6 +18,10 @@ defmodule CalAccessWeb.DonorSearchLive do
   end
 
   @impl true
+  def handle_event("retry", _params, socket) do
+    handle_event("search", %{"q" => socket.assigns.query}, socket)
+  end
+
   def handle_event("search", %{"q" => q}, socket) do
     trimmed = String.trim(q)
 
@@ -145,7 +149,9 @@ defmodule CalAccessWeb.DonorSearchLive do
           class="alert alert-warning text-sm"
           id="search-error"
         >
-          The search did not finish. Try again, or add more of the name to narrow it.
+          The search did not finish.
+          <button type="button" phx-click="retry" class="btn btn-xs ml-2" id="search-retry">Try again</button>
+          Or add more of the name to narrow it.
         </div>
 
         <div :if={!@searching && match?({:ok, %{groups: []}}, @result)} class="text-sm opacity-70">

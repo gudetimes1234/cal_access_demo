@@ -35,6 +35,10 @@ defmodule CalAccess.Search do
   @gifts_per_group_limit 500
 
   @pdf_url_format "https://cal-access.sos.ca.gov/PDFGen/pdfgen.prg?filingid=~s&amendid=~s"
+  # On a freshly woken Fly machine the first search competes with the boot
+  # warm-up for disk and took 6 s; the pool default of 5 s then reported
+  # "interrupted". Let a slow first search finish; the page says "Searching…".
+  @query_timeout 20_000
 
   @doc """
   Searches donors by name.
@@ -117,7 +121,7 @@ defmodule CalAccess.Search do
     LIMIT #{@group_limit + 1}
     """
 
-    %{rows: rows} = Repo.query!(sql, params)
+    %{rows: rows} = Repo.query!(sql, params, timeout: @query_timeout)
 
     groups =
       Enum.map(rows, fn [naml, namf, city, emp, clean_cents] ->
@@ -188,7 +192,7 @@ defmodule CalAccess.Search do
     LIMIT #{@gifts_per_group_limit}
     """
 
-    %{rows: rows} = Repo.query!(sql, params)
+    %{rows: rows} = Repo.query!(sql, params, timeout: @query_timeout)
 
     Enum.map(rows, fn [
                         cents,
