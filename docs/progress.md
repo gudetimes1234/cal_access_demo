@@ -133,4 +133,14 @@ next concrete step.
 - Parked: the date rule (prompt 17 does not exist on this machine; needs
   the approved rule text and its four checks). Ballot measures, lobbying,
   advanced search: not started in this session.
+- Ballot measures, scoped 2027-01-01: `BALLOT_MEASURES_CD` is 109 rows,
+  elections 2003-2006 only, zero for this cycle, so it cannot drive the
+  page. The cycle's measure links live on the Form 460 cover page instead
+  (`CVR_CAMPAIGN_DISCLOSURE_CD` BAL_NAME/BAL_NUM/BAL_JURIS/SUP_OPP_CD) and
+  on `CVR2_SO_CD`. Free-text measure names need a normalization rule
+  before a measure page can group committees; not built.
+- Lobbying and advanced search: not started. Each is a new section with
+  its own amendment rule to check (lobbying: `CVR_LOBBY_DISCLOSURE_CD`
+  38.7 MB, `LPAY_CD` 33.8 MB; advanced search: new FTS over
+  employer/city/amount/date/recipient on 1.1M gifts).
 
