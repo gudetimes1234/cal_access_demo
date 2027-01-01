@@ -2,10 +2,17 @@ defmodule CalAccessWeb.CommitteeLive do
   use CalAccessWeb, :live_view
 
   alias CalAccess.Filers
+  alias CalAccess.FilingHistory
+  import CalAccessWeb.FilingHistoryComponents
 
   @impl true
   def mount(%{"filer_id" => filer_id}, _session, socket) do
-    {:ok, socket |> assign(:filer_id, filer_id) |> assign(:noindex, true) |> load(1, 1)}
+    {:ok,
+     socket
+     |> assign(:filer_id, filer_id)
+     |> assign(:noindex, true)
+     |> load(1, 1)
+     |> load_filing_history(1)}
   end
 
   @impl true
@@ -15,6 +22,17 @@ defmodule CalAccessWeb.CommitteeLive do
 
   def handle_event("filings_page", %{"page" => page}, socket) do
     {:noreply, load(socket, socket.assigns.result |> gifts_page(), String.to_integer(page))}
+  end
+
+  # "Filing history" section (docs/sections/30_filing_history): every
+  # filing this committee has submitted, separate from the gift-filings
+  # block above, which only covers Schedule A/C SMRY totals.
+  def handle_event("filing_history_page", %{"page" => page}, socket) do
+    {:noreply, load_filing_history(socket, String.to_integer(page))}
+  end
+
+  defp load_filing_history(socket, page) do
+    assign(socket, :filing_history, FilingHistory.for_filer(socket.assigns.filer_id, page))
   end
 
   defp gifts_page({:ok, c}), do: c.gifts.page
@@ -160,6 +178,16 @@ defmodule CalAccessWeb.CommitteeLive do
             {p}
           </button>
         </div>
+      </section>
+
+      <section id="committee-filing-history" class="space-y-3">
+        <h2 class="text-lg font-semibold">Filing history</h2>
+        <div class="text-sm opacity-70">
+          Filings since 2015 ({@filing_history.total_count}); older ones on
+          cal-access.sos.ca.gov — not yet checked against official filings.
+          <.link navigate={~p"/filings/#{@c.filer_id}"} class="link">Full list</.link>
+        </div>
+        <.filing_list rows={@filing_history.rows} paging={@filing_history} />
       </section>
     </div>
     """
