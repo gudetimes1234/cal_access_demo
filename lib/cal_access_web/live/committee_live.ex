@@ -2,10 +2,16 @@ defmodule CalAccessWeb.CommitteeLive do
   use CalAccessWeb, :live_view
 
   alias CalAccess.Filers
+  alias CalAccess.MoneyOut
 
   @impl true
   def mount(%{"filer_id" => filer_id}, _session, socket) do
-    {:ok, socket |> assign(:filer_id, filer_id) |> assign(:noindex, true) |> load(1, 1)}
+    {:ok,
+     socket
+     |> assign(:filer_id, filer_id)
+     |> assign(:noindex, true)
+     |> load(1, 1)
+     |> load_money_out(1, 1, 1)}
   end
 
   @impl true
@@ -15,6 +21,36 @@ defmodule CalAccessWeb.CommitteeLive do
 
   def handle_event("filings_page", %{"page" => page}, socket) do
     {:noreply, load(socket, socket.assigns.result |> gifts_page(), String.to_integer(page))}
+  end
+
+  def handle_event("spending_page", %{"page" => page}, socket) do
+    {:noreply,
+     load_money_out(
+       socket,
+       String.to_integer(page),
+       socket.assigns.contributions_made.page,
+       socket.assigns.cash_on_hand.page
+     )}
+  end
+
+  def handle_event("contributions_made_page", %{"page" => page}, socket) do
+    {:noreply,
+     load_money_out(
+       socket,
+       socket.assigns.spending.page,
+       String.to_integer(page),
+       socket.assigns.cash_on_hand.page
+     )}
+  end
+
+  def handle_event("cash_on_hand_page", %{"page" => page}, socket) do
+    {:noreply,
+     load_money_out(
+       socket,
+       socket.assigns.spending.page,
+       socket.assigns.contributions_made.page,
+       String.to_integer(page)
+     )}
   end
 
   defp gifts_page({:ok, c}), do: c.gifts.page
@@ -41,6 +77,32 @@ defmodule CalAccessWeb.CommitteeLive do
       end
 
     assign(socket, :result, result)
+  end
+
+  # Money out: spending, contributions made, cash on hand. Loaded
+  # independently of Filers.committee/2 above -- see CalAccess.MoneyOut's
+  # moduledoc for why it never joins against `filings`.
+  defp load_money_out(socket, spending_page, contributions_made_page, cash_on_hand_page) do
+    filer_id = socket.assigns.filer_id
+
+    try do
+      socket
+      |> assign(:spending, MoneyOut.spending(filer_id, spending_page))
+      |> assign(
+        :contributions_made,
+        MoneyOut.contributions_made(filer_id, contributions_made_page)
+      )
+      |> assign(:cash_on_hand, MoneyOut.cash_on_hand(filer_id, cash_on_hand_page))
+    rescue
+      e ->
+        require Logger
+        Logger.error("money out failed for #{filer_id}: #{Exception.message(e)}")
+
+        socket
+        |> assign(:spending, nil)
+        |> assign(:contributions_made, nil)
+        |> assign(:cash_on_hand, nil)
+    end
   end
 
   @impl true
@@ -81,10 +143,17 @@ defmodule CalAccessWeb.CommitteeLive do
         <div class="text-sm opacity-70">Filer ID {@c.filer_id}</div>
       </div>
 
-      <div class="text-sm bg-base-200 rounded p-3">
-        Not shown here: spending (expenditures made) and cash on hand. This
-        page covers contributions received only.
-      </div>
+      <section id="committee-spending" class="space-y-3">
+        {render_spending(assigns)}
+      </section>
+
+      <section id="committee-contributions-made" class="space-y-3">
+        {render_contributions_made(assigns)}
+      </section>
+
+      <section id="committee-cash-on-hand" class="space-y-3">
+        {render_cash_on_hand(assigns)}
+      </section>
 
       <section id="committee-filings" class="space-y-3">
         <h2 class="text-lg font-semibold">Filings</h2>
@@ -161,6 +230,144 @@ defmodule CalAccessWeb.CommitteeLive do
           </button>
         </div>
       </section>
+    </div>
+    """
+  end
+
+  # "not yet checked against official filings" labels every number this
+  # section computes (docs/sections.md).
+  defp render_spending(assigns) do
+    ~H"""
+    <div :if={@spending}>
+      <h2 class="text-lg font-semibold">Spending</h2>
+      <div class="text-sm font-medium">
+        Sum: {money(@spending.sum)} ({@spending.total_count} payments) — itemized payments we
+        loaded, 2023-2024, not yet checked against official filings
+      </div>
+
+      <div :if={@spending.rows == []} class="text-sm opacity-70">
+        No spending reported in the filings we loaded
+      </div>
+
+      <ul class="list-disc list-inside text-sm space-y-1" id="committee-spending-list">
+        <li :for={p <- @spending.rows}>
+          {money(p.amount)} on {p.expn_date} to {p.payee}
+          <span :if={p.city}>({p.city}, {p.state})</span>
+          <span :if={p.expn_code_label}>— {p.expn_code_label}</span>
+          — <.link href={p.pdf_url} target="_blank" class="link">PDF</.link>
+        </li>
+      </ul>
+
+      <div :if={@spending.total_pages > 1} class="flex gap-2 text-sm flex-wrap">
+        <button
+          :for={p <- 1..@spending.total_pages}
+          phx-click="spending_page"
+          phx-value-page={p}
+          class={["link", p == @spending.page && "font-bold"]}
+        >
+          {p}
+        </button>
+      </div>
+
+      <div :if={@spending.agent_rows != []} class="space-y-1">
+        <div class="text-sm font-medium opacity-70">
+          Payments by agent (Schedule G) — detail, not added to the sum above (may already be
+          part of a Schedule E payment), not yet checked against official filings
+        </div>
+        <ul class="list-disc list-inside text-sm space-y-1 opacity-70">
+          <li :for={p <- @spending.agent_rows}>
+            {money(p.amount)} on {p.expn_date} to {p.payee} —
+            <.link href={p.pdf_url} target="_blank" class="link">PDF</.link>
+          </li>
+        </ul>
+      </div>
+    </div>
+    """
+  end
+
+  defp render_contributions_made(assigns) do
+    ~H"""
+    <div :if={@contributions_made}>
+      <h2 class="text-lg font-semibold">Contributions made</h2>
+      <div class="text-sm font-medium">
+        Sum: {money(@contributions_made.sum)} ({@contributions_made.total_count} payments) —
+        Schedule D payments we loaded, 2023-2024, not yet checked against official filings
+      </div>
+
+      <div :if={@contributions_made.rows == []} class="text-sm opacity-70">
+        No contributions made reported in the filings we loaded
+      </div>
+
+      <ul class="list-disc list-inside text-sm space-y-1" id="committee-contributions-made-list">
+        <li :for={c <- @contributions_made.rows}>
+          {money(c.amount)} on {c.expn_date} to {c.recipient}
+          <span :if={c.support_oppose}>({c.support_oppose})</span>
+          <span :if={c.recipient_cmte_id}>
+            —
+            <.link navigate={~p"/committees/#{c.recipient_cmte_id}"} class="link">committee page</.link>
+          </span>
+          — <.link href={c.pdf_url} target="_blank" class="link">PDF</.link>
+        </li>
+      </ul>
+
+      <div :if={@contributions_made.total_pages > 1} class="flex gap-2 text-sm flex-wrap">
+        <button
+          :for={p <- 1..@contributions_made.total_pages}
+          phx-click="contributions_made_page"
+          phx-value-page={p}
+          class={["link", p == @contributions_made.page && "font-bold"]}
+        >
+          {p}
+        </button>
+      </div>
+    </div>
+    """
+  end
+
+  defp render_cash_on_hand(assigns) do
+    ~H"""
+    <div :if={@cash_on_hand}>
+      <h2 class="text-lg font-semibold">Cash on hand</h2>
+      <div class="text-sm opacity-70">
+        Per filing, as the committee itself reported it — never summed across filings, not yet
+        checked against official filings
+      </div>
+
+      <div :if={@cash_on_hand.rows == []} class="text-sm opacity-70">
+        No Form 460 summary totals reported in the filings we loaded
+      </div>
+
+      <div :for={f <- @cash_on_hand.rows} class="border rounded p-3 text-sm space-y-1">
+        <div class="font-medium">
+          Filed {f.rpt_date}
+          <span :if={f.from_date && f.thru_date}>(period {f.from_date} to {f.thru_date})</span>
+          — <.link href={f.pdf_url} target="_blank" class="link">PDF</.link>
+        </div>
+        <div>Beginning cash: {money(f.beginning_cash)}</div>
+        <div>Cash payments this period: {money(f.cash_payments)}</div>
+        <div class="font-medium">Ending cash: {money(f.ending_cash)}</div>
+        <div>
+          Total contributions: {money(f.contributions_this_period)} this period, {money(
+            f.contributions_calendar_year
+          )} calendar year to date
+        </div>
+        <div>
+          Total expenditures made: {money(f.expenditures_this_period)} this period, {money(
+            f.expenditures_calendar_year
+          )} calendar year to date
+        </div>
+      </div>
+
+      <div :if={@cash_on_hand.total_pages > 1} class="flex gap-2 text-sm flex-wrap">
+        <button
+          :for={p <- 1..@cash_on_hand.total_pages}
+          phx-click="cash_on_hand_page"
+          phx-value-page={p}
+          class={["link", p == @cash_on_hand.page && "font-bold"]}
+        >
+          {p}
+        </button>
+      </div>
     </div>
     """
   end
