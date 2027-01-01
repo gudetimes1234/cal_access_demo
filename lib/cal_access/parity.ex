@@ -41,20 +41,20 @@ defmodule CalAccess.Parity do
           ),
           row(
             "Committee filing history — every filing, every form type",
-            "FILINGS_CD, FILER_FILINGS_CD, EFS_FILING_LOG_CD",
-            :partial,
-            "today only shows cover pages tied to a filing with a loaded gift row"
+            "FILER_FILINGS_CD",
+            :built,
+            "filings since 2015 only; all years measured 238.9MB, over the 150MB section budget"
           ),
           row(
             "Candidate page",
-            "FILERS_CD, FILERNAME_CD, FILER_TO_FILER_TYPE_CD",
-            :not_built,
+            "FILERNAME_CD, FILER_TO_FILER_TYPE_CD",
+            :built,
             nil
           ),
           row(
             "Candidate ↔ committee linkage",
             "FILER_LINKS_CD",
-            :not_built,
+            :built,
             "not CAND_ID: it's 0.19% filled on the cover page"
           ),
           row("Late contributions ≥$1,000 (Form 497)", "S497_CD (249 MB)", :not_built, nil),

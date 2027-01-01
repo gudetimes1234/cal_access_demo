@@ -30,9 +30,9 @@ the table is already sitting in the Parquet lake, not that it's missing.
 | Committee page — cash on hand, loans, other summary-page lines | `SMRY_CD` (other line items) | **Not built** |
 | Committee page — contributions made (this committee giving to others) | `RCPT_CD` read the other direction — needs its own amendment-behavior check, not reused from gifts received | **Not built** |
 | Committee page — expenditures made (spending) | `EXPN_CD` (3.16 GB, the largest table after `RCPT_CD`) | **Not built** |
-| Committee filing history — every filing, every form type | `FILINGS_CD`, `FILER_FILINGS_CD`, `EFS_FILING_LOG_CD` | **Partial** — the committee page currently lists only cover pages (`CVR_CAMPAIGN_DISCLOSURE_CD`) tied to a filing that had at least one loaded gift row. A filing with no gifts, or a form type other than F460, never shows up. |
-| Candidate page | `FILERS_CD`, `FILERNAME_CD`, `FILER_TO_FILER_TYPE_CD` | **Not built** |
-| Candidate ↔ committee linkage | `FILER_LINKS_CD` — **not** `CAND_ID` on the cover page, which is 0.19% filled (1,402 of 727,757 rows); `FILER_LINKS_CD` has 390,922 rows, 240,738 active. `LINK_TYPE`'s exact meaning (e.g. code 12016) still needs checking against `LOOKUP_CODES_CD` before it's used | **Not built** |
+| Committee filing history — every filing, every form type | `FILER_FILINGS_CD` | **Built** — filings since 2015-01-01 only; all years measured 238.9 MB, over the 150 MB section budget. See `/filings/:filer_id` and the committee page. |
+| Candidate page | `FILERNAME_CD`, `FILER_TO_FILER_TYPE_CD` | **Built** — `/candidates` (search) and `/candidates/:filer_id`. |
+| Candidate ↔ committee linkage | `FILER_LINKS_CD` — **not** `CAND_ID` on the cover page, which is 0.19% filled (1,402 of 727,757 rows) | **Built** — direction resolved via `filer_type`, not `FILER_ID_A`/`B` position (91.7% of `abs(LINK_TYPE)=12011` rows resolve). See docs/rules.md "Candidates". |
 | Late contributions ≥$1,000 (Form 497) | `S497_CD` (249 MB) | **Not built** |
 | Late independent expenditures made (Form 496) | `S496_CD` — currently only used internally, to decide whether an F496P3 gift row is a duplicate of a later F460 gift (the "possible duplicate 496" flag). Never shown as its own page. | **Partial** |
 | Late independent expenditures received (Form 498) | `S498_CD` | **Not built** |
