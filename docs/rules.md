@@ -33,7 +33,7 @@ candidate pages (`FILER_LINKS_CD`) are ready to build.
 ## Filing history — built 2026-12-31
 
 - **Table chosen:** `FILER_FILINGS_CD` (2,966,450 rows, 2,717,944 distinct
-  `FILING_ID`, 187,198 distinct `FILER_ID`). It lists the most filings per
+  `FILING_ID`, 209,071 distinct `FILER_ID` (187,198 after excluding LOG rows, see below)). It lists the most filings per
   filer with the fewest gaps of the four sources evaluated: `FILINGS_CD`
   (2,721,336 rows, all unique `FILING_ID`, but no `FILER_ID` and no
   amendment number); `CVR_CAMPAIGN_DISCLOSURE_CD` (727,755 rows, 652,889

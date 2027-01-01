@@ -54,7 +54,9 @@ Same situation as the `filers` table.
 
 1. **Filer 1457476** (CASTILLO FOR ASSEMBLY 2024): we list **35** filings
    since 2015. Newest: filing 3079766, amendment 1, Form 460, filed
-   2026-01-27. PDF:
+   2026-01-27. Note: a second filing (3058801, amendment 2, also Form 460)
+   shares that same date; if the real site sorts ties differently it may
+   show 3058801 as "newest" instead. PDF:
    https://cal-access.sos.ca.gov/PDFGen/pdfgen.prg?filingid=3079766&amendid=1
 2. **Filer 1287846** (ActBlue California): we list **658** filings since
    2015. Newest: filing 3214064, amendment 0, Form 460, filed 2026-10-20.
