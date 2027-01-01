@@ -83,6 +83,12 @@ uncertain and excluded from subtotals. 164 lines (162 in `RCPT_CD`, 2 in
 each contains a literal NUL byte, which Postgres can't store in a text
 column. Of those, 5 gift lines fall in the 2023-2024 cycle, totalling $730.00.
 
+**Accuracy check:** one filing -- 2827541, amendment 1 -- has been checked by
+hand against its own PDF. All 30 gifts matched, and its reported Schedule A
+and Schedule C totals on the committee page matched `SMRY_CD` exactly
+($5,595.91 monetary, $4,897.00 nonmonetary, $10,492.91 combined). That is one
+filing, not the whole dataset -- nothing else here has been hand-verified yet.
+
 ### Search
 
 ```sh

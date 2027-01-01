@@ -191,7 +191,16 @@ defmodule CalAccess.Ingest.Report do
   defp format_possible_duplicate_samples([]), do: "  (no possible_duplicate_496 samples)"
 
   defp format_possible_duplicate_samples(samples) do
-    Enum.map_join(samples, "\n", fn [stg_id, filing_id, line, filer_id, name_key, amount, date, matched] ->
+    Enum.map_join(samples, "\n", fn [
+                                      stg_id,
+                                      filing_id,
+                                      line,
+                                      filer_id,
+                                      name_key,
+                                      amount,
+                                      date,
+                                      matched
+                                    ] ->
       "    stg_id=#{stg_id} filing_id=#{filing_id} line=#{line} filer_id=#{filer_id} " <>
         "name=#{name_key} amount=#{amount} date=#{date} matched_against_stg_id=#{matched}"
     end)

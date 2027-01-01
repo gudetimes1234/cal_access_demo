@@ -81,7 +81,7 @@ defmodule CalAccessWeb.DonorSearchLive do
 
             <ul class="list-disc list-inside text-sm space-y-1">
               <li :for={gift <- group.clean_gifts}>
-                ${gift.amount} on {gift.rcpt_date} to {gift.recipient} —
+                ${gift.amount} on {gift.rcpt_date} to <.recipient gift={gift} /> —
                 <.link href={gift.pdf_url} target="_blank" class="link">PDF</.link>
               </li>
             </ul>
@@ -90,7 +90,8 @@ defmodule CalAccessWeb.DonorSearchLive do
               <div class="text-sm font-medium opacity-70">Flagged — not counted above</div>
               <ul class="list-disc list-inside text-sm space-y-1 opacity-70">
                 <li :for={gift <- group.flagged_gifts}>
-                  ${gift.amount} on {gift.rcpt_date} to {gift.recipient} ({gift.flag_label}) —
+                  ${gift.amount} on {gift.rcpt_date} to <.recipient gift={gift} />
+                  ({gift.flag_label}) —
                   <.link href={gift.pdf_url} target="_blank" class="link">PDF</.link>
                 </li>
               </ul>
@@ -103,6 +104,16 @@ defmodule CalAccessWeb.DonorSearchLive do
         </div>
       </div>
     </Layouts.app>
+    """
+  end
+
+  defp recipient(assigns) do
+    ~H"""
+    <%= if @gift.recipient_filer_id do %>
+      <.link navigate={~p"/committees/#{@gift.recipient_filer_id}"} class="link">{@gift.recipient}</.link>
+    <% else %>
+      {@gift.recipient}
+    <% end %>
     """
   end
 end

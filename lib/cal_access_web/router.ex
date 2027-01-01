@@ -18,6 +18,7 @@ defmodule CalAccessWeb.Router do
     pipe_through :browser
 
     live "/", DonorSearchLive, :index
+    live "/committees/:filer_id", CommitteeLive, :show
   end
 
   # Other scopes may use custom stacks.

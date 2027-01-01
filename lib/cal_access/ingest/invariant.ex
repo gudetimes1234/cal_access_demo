@@ -251,7 +251,14 @@ defmodule CalAccess.Ingest.Invariant do
 
       cvr_total != cvr_stage.read ->
         raise Halt,
-          report: unbalanced_report(run_id, "CVR_CAMPAIGN_DISCLOSURE_CD.TSV", cvr_stage.read, cvr_total, run_id)
+          report:
+            unbalanced_report(
+              run_id,
+              "CVR_CAMPAIGN_DISCLOSURE_CD.TSV",
+              cvr_stage.read,
+              cvr_total,
+              run_id
+            )
 
       true ->
         :ok

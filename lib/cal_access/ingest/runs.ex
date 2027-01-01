@@ -44,7 +44,10 @@ defmodule CalAccess.Ingest.Runs do
   def activate(run_id) do
     Repo.transact(fn ->
       Repo.query!("LOCK TABLE ingest_runs IN SHARE ROW EXCLUSIVE MODE")
-      Repo.query!("UPDATE ingest_runs SET is_active = false WHERE is_active AND id <> $1", [run_id])
+
+      Repo.query!("UPDATE ingest_runs SET is_active = false WHERE is_active AND id <> $1", [
+        run_id
+      ])
 
       %{num_rows: 1} =
         Repo.query!(

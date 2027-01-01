@@ -67,7 +67,13 @@ defmodule CalAccess.Repo.Migrations.CreateFinalTables do
       add :has_no_cover_page, :boolean, default: false, null: false
     end
 
-    create unique_index(:contributions, [:ingest_run_id, :filing_id, :amend_id, :form_type, :line_item])
+    create unique_index(:contributions, [
+             :ingest_run_id,
+             :filing_id,
+             :amend_id,
+             :form_type,
+             :line_item
+           ])
 
     create table(:rejected_rows) do
       add :ingest_run_id, :bigint, null: false

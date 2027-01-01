@@ -28,7 +28,8 @@ defmodule CalAccess.Ingest.Parser do
       # store one ("character_not_in_repertoire" at COPY time), so it
       # must be caught here instead of failing the whole COPY mid-stream.
       :binary.match(stripped, "\0") != :nomatch ->
-        {:reject, {line_no, nil, "contains a NUL byte (0x00), which Postgres text columns cannot store"}}
+        {:reject,
+         {line_no, nil, "contains a NUL byte (0x00), which Postgres text columns cannot store"}}
 
       true ->
         fields = :binary.split(stripped, "\t", [:global])

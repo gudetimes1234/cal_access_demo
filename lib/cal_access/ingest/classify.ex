@@ -20,7 +20,12 @@ defmodule CalAccess.Ingest.Classify do
           precheck_duplicate_cover!(run_id)
           statement_a!(run_id, from_date, to_date)
           facts = statement_b1(run_id)
-          decisions = Enum.map(facts, fn {stg_id, covered, matched} -> {stg_id, Rules.classify_496(covered, matched)} end)
+
+          decisions =
+            Enum.map(facts, fn {stg_id, covered, matched} ->
+              {stg_id, Rules.classify_496(covered, matched)}
+            end)
+
           statement_b2!(run_id, decisions)
           statement_c!(run_id)
           insert_classification_rejects!(run_id)
@@ -163,7 +168,10 @@ defmodule CalAccess.Ingest.Classify do
     """
 
     %{num_rows: num_rows} =
-      Repo.query!(sql, [run_id, stg_ids, buckets, unmatched, possdup], log: false, timeout: :infinity)
+      Repo.query!(sql, [run_id, stg_ids, buckets, unmatched, possdup],
+        log: false,
+        timeout: :infinity
+      )
 
     if num_rows != length(decisions) do
       raise Halt,

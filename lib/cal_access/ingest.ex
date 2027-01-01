@@ -21,7 +21,8 @@ defmodule CalAccess.Ingest do
   def run(opts) do
     Repo.checkout(
       fn ->
-        %{rows: [[got_lock?]]} = Repo.query!("SELECT pg_try_advisory_lock($1)", [@advisory_lock_key])
+        %{rows: [[got_lock?]]} =
+          Repo.query!("SELECT pg_try_advisory_lock($1)", [@advisory_lock_key])
 
         unless got_lock? do
           running = Runs.find_running()
@@ -29,8 +30,11 @@ defmodule CalAccess.Ingest do
           raise(
             "another ingest is already running (could not acquire advisory lock)" <>
               case running do
-                nil -> " -- no \"running\" row found, but the lock is held; check for another process"
-                r -> " -- run #{r.id} started #{r.started_at} and is still active. Not starting another."
+                nil ->
+                  " -- no \"running\" row found, but the lock is held; check for another process"
+
+                r ->
+                  " -- run #{r.id} started #{r.started_at} and is still active. Not starting another."
               end
           )
         end
@@ -56,7 +60,13 @@ defmodule CalAccess.Ingest do
     cache_dir = Map.get(opts, :cache_dir, default_cache_dir())
     cycle_range = Rules.cycle_range(cycle)
 
-    source = Source.fetch(%{zip: Map.get(opts, :zip), refresh: Map.get(opts, :refresh, false), cache_dir: cache_dir})
+    source =
+      Source.fetch(%{
+        zip: Map.get(opts, :zip),
+        refresh: Map.get(opts, :refresh, false),
+        cache_dir: cache_dir
+      })
+
     paths = Source.extract(source.zip_path, source.sha256, cache_dir)
 
     started_at = DateTime.utc_now() |> DateTime.truncate(:second)

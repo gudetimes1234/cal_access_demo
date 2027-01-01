@@ -152,7 +152,9 @@ defmodule Mix.Tasks.Calaccess.DuckdbIngest do
   end
 
   defp extract_step(zip_path, extract_dir) do
-    Mix.shell().info("Extracting RCPT_CD.TSV and CVR_CAMPAIGN_DISCLOSURE_CD.TSV (read-only source zip)...")
+    Mix.shell().info(
+      "Extracting RCPT_CD.TSV and CVR_CAMPAIGN_DISCLOSURE_CD.TSV (read-only source zip)..."
+    )
 
     {time_us, {out, status}} =
       :timer.tc(fn ->
@@ -209,8 +211,16 @@ defmodule Mix.Tasks.Calaccess.DuckdbIngest do
     {out, _} =
       System.cmd(
         "psql",
-        ["-h", "localhost", "-U", "postgres", "-d", "postgres", "-tAc",
-         "SELECT 1 FROM pg_database WHERE datname='#{dbname}'"],
+        [
+          "-h",
+          "localhost",
+          "-U",
+          "postgres",
+          "-d",
+          "postgres",
+          "-tAc",
+          "SELECT 1 FROM pg_database WHERE datname='#{dbname}'"
+        ],
         env: [{"PGPASSWORD", "postgres"}],
         stderr_to_stdout: true
       )
@@ -221,7 +231,16 @@ defmodule Mix.Tasks.Calaccess.DuckdbIngest do
       {_out, 0} =
         System.cmd(
           "psql",
-          ["-h", "localhost", "-U", "postgres", "-d", "postgres", "-c", "CREATE DATABASE #{dbname}"],
+          [
+            "-h",
+            "localhost",
+            "-U",
+            "postgres",
+            "-d",
+            "postgres",
+            "-c",
+            "CREATE DATABASE #{dbname}"
+          ],
           env: [{"PGPASSWORD", "postgres"}],
           stderr_to_stdout: true
         )
@@ -251,16 +270,22 @@ defmodule Mix.Tasks.Calaccess.DuckdbIngest do
     .read #{sql_file}
     """
 
-    Mix.shell().info("Running DuckDB step: #{label} (memory_limit=#{memory_limit}, threads=#{threads})...")
+    Mix.shell().info(
+      "Running DuckDB step: #{label} (memory_limit=#{memory_limit}, threads=#{threads})..."
+    )
 
-    tmp_script = Path.join(System.tmp_dir!(), "calaccess_duckdb_#{System.unique_integer([:positive])}.sql")
+    tmp_script =
+      Path.join(System.tmp_dir!(), "calaccess_duckdb_#{System.unique_integer([:positive])}.sql")
+
     File.write!(tmp_script, script)
 
     {time_us, {out, status}} =
       :timer.tc(fn ->
         # System.cmd has no stdin-piping option; duckdb's CLI reads its
         # script from stdin, so this shells out with redirection.
-        System.cmd("sh", ["-c", "duckdb -no-agent #{shell_quote(duckdb_file)} < #{shell_quote(tmp_script)}"],
+        System.cmd(
+          "sh",
+          ["-c", "duckdb -no-agent #{shell_quote(duckdb_file)} < #{shell_quote(tmp_script)}"],
           stderr_to_stdout: true
         )
       end)
@@ -281,8 +306,16 @@ defmodule Mix.Tasks.Calaccess.DuckdbIngest do
     {out, 0} =
       System.cmd(
         "psql",
-        ["-h", "localhost", "-U", "postgres", "-d", dbname, "-c",
-         "SELECT * FROM ingest_runs WHERE run_label = '#{run_label}'"],
+        [
+          "-h",
+          "localhost",
+          "-U",
+          "postgres",
+          "-d",
+          dbname,
+          "-c",
+          "SELECT * FROM ingest_runs WHERE run_label = '#{run_label}'"
+        ],
         env: [{"PGPASSWORD", "postgres"}],
         stderr_to_stdout: true
       )

@@ -54,7 +54,9 @@ defmodule Mix.Tasks.Calaccess.ExtractTables do
     success_marker = Path.join(out_dir, "_SUCCESS")
 
     if File.exists?(success_marker) do
-      Mix.shell().info("Already extracted for this checksum: #{out_dir} (no-op). Delete _SUCCESS to force.")
+      Mix.shell().info(
+        "Already extracted for this checksum: #{out_dir} (no-op). Delete _SUCCESS to force."
+      )
     else
       File.mkdir_p!(out_dir)
       tables = list_tsv_tables(zip_path)
@@ -68,7 +70,8 @@ defmodule Mix.Tasks.Calaccess.ExtractTables do
       # check runs. Checking the zip's own listed size up front sidesteps
       # that shell edge case entirely, rather than papering over a
       # nonzero exit status.
-      {empty_tables, nonempty_tables} = Enum.split_with(tables, &(zip_entry_size(zip_path, &1) == 0))
+      {empty_tables, nonempty_tables} =
+        Enum.split_with(tables, &(zip_entry_size(zip_path, &1) == 0))
 
       # Fixed TSVs can be gigabytes each (EXPN_CD ~3.2GB, RCPT_CD ~3.9GB
       # raw) -- never System.tmp_dir!() (shared, often tmpfs-backed and
@@ -191,11 +194,18 @@ defmodule Mix.Tasks.Calaccess.ExtractTables do
     SELECT count(*) FROM read_parquet(#{sql_quote(parquet_out)});
     """
 
-    tmp_script = Path.join(System.tmp_dir!(), "calaccess_extract_sql_#{System.unique_integer([:positive])}.sql")
+    tmp_script =
+      Path.join(
+        System.tmp_dir!(),
+        "calaccess_extract_sql_#{System.unique_integer([:positive])}.sql"
+      )
+
     File.write!(tmp_script, sql)
 
     {out, status} =
-      System.cmd("sh", ["-c", "duckdb -no-agent < #{shell_quote(tmp_script)}"], stderr_to_stdout: true)
+      System.cmd("sh", ["-c", "duckdb -no-agent < #{shell_quote(tmp_script)}"],
+        stderr_to_stdout: true
+      )
 
     File.rm(tmp_script)
 
@@ -228,7 +238,9 @@ defmodule Mix.Tasks.Calaccess.ExtractTables do
       Mix.shell().info("| #{r.table} | #{r.seconds} | #{r.rows} | #{r.ok?} |")
     end
 
-    Mix.shell().info("\nTotal: #{Float.round(total_seconds, 1)}s, #{total_rows} rows across #{length(results)} tables")
+    Mix.shell().info(
+      "\nTotal: #{Float.round(total_seconds, 1)}s, #{total_rows} rows across #{length(results)} tables"
+    )
   end
 
   defp shell_quote(value), do: "'" <> String.replace(value, "'", "'\\''") <> "'"

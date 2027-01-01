@@ -143,14 +143,22 @@ defmodule CalAccess.Search do
     # (measured: 128 ms seq scan vs 1.3 ms index scan), so build `col = $n`
     # or `col IS NULL` per column instead.
     {where, params} =
-      [{"c.ctrib_naml", naml}, {"c.ctrib_namf", namf}, {"c.ctrib_city", city}, {"c.ctrib_emp", emp}]
+      [
+        {"c.ctrib_naml", naml},
+        {"c.ctrib_namf", namf},
+        {"c.ctrib_city", city},
+        {"c.ctrib_emp", emp}
+      ]
       |> Enum.reduce({[], [run_id]}, fn
-        {col, nil}, {clauses, params} -> {["#{col} IS NULL" | clauses], params}
-        {col, val}, {clauses, params} -> {["#{col} = $#{length(params) + 1}" | clauses], params ++ [val]}
+        {col, nil}, {clauses, params} ->
+          {["#{col} IS NULL" | clauses], params}
+
+        {col, val}, {clauses, params} ->
+          {["#{col} = $#{length(params) + 1}" | clauses], params ++ [val]}
       end)
 
     sql = """
-    SELECT c.amount, c.rcpt_date, f.filer_naml, c.filing_id, c.amend_id,
+    SELECT c.amount, c.rcpt_date, f.filer_naml, f.filer_id, c.filing_id, c.amend_id,
            c.unmatched_496_in_period, c.possible_duplicate_496
     FROM contributions c
     LEFT JOIN filings f
@@ -163,7 +171,16 @@ defmodule CalAccess.Search do
 
     %{rows: rows} = Repo.query!(sql, params)
 
-    Enum.map(rows, fn [amount, rcpt_date, filer_naml, filing_id, amend_id, unmatched?, dup?] ->
+    Enum.map(rows, fn [
+                        amount,
+                        rcpt_date,
+                        filer_naml,
+                        filer_id,
+                        filing_id,
+                        amend_id,
+                        unmatched?,
+                        dup?
+                      ] ->
       flag_label =
         cond do
           unmatched? -> "unmatched 496"
@@ -175,6 +192,7 @@ defmodule CalAccess.Search do
         amount: amount,
         rcpt_date: rcpt_date,
         recipient: filer_naml || "(no cover page)",
+        recipient_filer_id: filer_id,
         filing_id: filing_id,
         amend_id: amend_id,
         flag_label: flag_label,
