@@ -84,10 +84,10 @@ defmodule CalAccess.Parity do
           ),
           row("Behested payments", "no matching table in this export", :not_in_export, nil),
           row(
-            "Advanced search (employer, city, amount, date, recipient)",
-            "NAMES_CD plus columns already in RCPT_CD",
-            :not_built,
-            "donor search today only matches the donor's own name"
+            "Advanced search (donor, employer, city, amount, date, recipient)",
+            "columns already on the loaded gifts, one trigram FTS over donor/employer/city/recipient",
+            :built,
+            "50 largest matches; same rows and rules as donor search; not yet checked against official filings"
           )
         ]
       },

@@ -38,6 +38,10 @@ defmodule CalAccessWeb.Router do
     # -- ballot_measures --
     live "/measures", BallotMeasuresLive, :index
     # -- end ballot_measures --
+
+    # -- advanced_search --
+    live "/search", AdvancedSearchLive, :index
+    # -- end advanced_search --
   end
 
   # Other scopes may use custom stacks.

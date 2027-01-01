@@ -36,16 +36,19 @@ INSERT INTO sq.contributions (filing_id, amend_id, line_item, tran_id, ctrib_nam
                               ctrib_city, ctrib_st, ctrib_emp, ctrib_occ, form_type, memo_code,
                               tran_type, entity_cd, rcpt_date, amount_cents,
                               unmatched_496_in_period, possible_duplicate_496, has_no_cover_page,
-                              date_outside_period, donor_name)
-  SELECT filing_id, amend_id, line_item, tran_id, ctrib_naml, ctrib_namf,
-         ctrib_city, ctrib_st, ctrib_emp, ctrib_occ, form_type, memo_code,
-         tran_type, entity_cd, strftime(rcpt_date, '%Y-%m-%d'),
-         (amount * 100)::BIGINT,
-         unmatched_496_in_period::INTEGER, possible_duplicate_496::INTEGER, has_no_cover_page::INTEGER,
-         date_outside_period::INTEGER,
-         trim(coalesce(ctrib_namf, '') || ' ' || coalesce(ctrib_naml, ''))
-  FROM rcpt_final WHERE bucket = 'loaded'
-  ORDER BY filing_id, amend_id, form_type, line_item;
+                              date_outside_period, recipient_naml, donor_name)
+  SELECT r.filing_id, r.amend_id, r.line_item, r.tran_id, r.ctrib_naml, r.ctrib_namf,
+         r.ctrib_city, r.ctrib_st, r.ctrib_emp, r.ctrib_occ, r.form_type, r.memo_code,
+         r.tran_type, r.entity_cd, strftime(r.rcpt_date, '%Y-%m-%d'),
+         (r.amount * 100)::BIGINT,
+         r.unmatched_496_in_period::INTEGER, r.possible_duplicate_496::INTEGER, r.has_no_cover_page::INTEGER,
+         r.date_outside_period::INTEGER,
+         nullif(trim(cv.filer_naml), ''),
+         trim(coalesce(r.ctrib_namf, '') || ' ' || coalesce(r.ctrib_naml, ''))
+  FROM rcpt_final r
+  LEFT JOIN cvr_raw cv ON cv.filing_id = r.filing_id AND cv.amend_id_int = r.amend_id
+  WHERE r.bucket = 'loaded'
+  ORDER BY r.filing_id, r.amend_id, r.form_type, r.line_item;
 
 -- Exact-cents check: the BIGINT cast above must not have rounded anything.
 SELECT CASE WHEN (SELECT sum(amount) FROM rcpt_final WHERE bucket = 'loaded')

@@ -18,7 +18,7 @@ defmodule CalAccess.BallotMeasures do
     FROM ballot_measure_links l
     LEFT JOIN filers f ON f.filer_id = l.filer_id
     WHERE l.group_key IS NOT NULL
-    ORDER BY l.elect_date DESC, l.bal_juris, length(l.bal_num), l.bal_num, l.sup_opp DESC, l.filer_id
+    ORDER BY l.elect_date DESC, l.group_key, l.sup_opp DESC, l.filer_id
     """
 
     %{rows: rows} = Repo.query!(sql, [])

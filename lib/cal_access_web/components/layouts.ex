@@ -56,6 +56,7 @@ defmodule CalAccessWeb.Layouts do
           <li><a href="/candidates" class="link">Candidates</a></li>
           <li><a href="/late" class="link">Late filings</a></li>
           <li><a href="/measures" class="link">Measures</a></li>
+          <li><a href="/search" class="link">Search</a></li>
           <li><a href="/status" class="link">Status</a></li>
           <li>
             <a href={@repo_url} class="btn btn-ghost" target="_blank" rel="noopener">Source on GitHub</a>
