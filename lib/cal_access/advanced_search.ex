@@ -32,22 +32,22 @@ defmodule CalAccess.AdvancedSearch do
     with {:ok, text} <- text_criteria(params),
          {:ok, ranges} <- range_criteria(params),
          :ok <- not_empty(text, ranges) do
-      {match, match_params} = fts_match(text)
-      {where, where_params} = range_where(ranges)
+      {joins, join_params} = text_joins(text)
+      {where, where_params} = where_clauses(text, ranges)
 
       sql = """
       SELECT c.amount_cents, c.rcpt_date, c.donor_name, c.ctrib_emp, c.ctrib_city, c.ctrib_st,
              c.recipient_naml, f.filer_id, c.filing_id, c.amend_id,
              c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period
       FROM contributions c
-      #{if match, do: "JOIN (SELECT rowid AS id FROM gift_fts WHERE gift_fts MATCH ?) m ON m.id = c.id", else: ""}
+      #{joins}
       LEFT JOIN filings f ON f.filing_id = c.filing_id
       #{where}
       ORDER BY c.amount_cents DESC, c.id
       LIMIT #{@limit + 1}
       """
 
-      {us, %{rows: rows}} = :timer.tc(fn -> Repo.query!(sql, match_params ++ where_params) end)
+      {us, %{rows: rows}} = :timer.tc(fn -> Repo.query!(sql, join_params ++ where_params) end)
 
       {:ok,
        %{
@@ -59,11 +59,61 @@ defmodule CalAccess.AdvancedSearch do
     end
   end
 
+  # Donor and employer: trigram FTS joins on the gift row. Recipient: trigram
+  # FTS over the 9,346 filing cover names, then the gift's filing_id. City:
+  # whole name, case-insensitive, through contributions_city_idx (no FTS).
+  defp text_joins(text) do
+    [
+      text[:donor] &&
+        {"JOIN (SELECT rowid AS id FROM donor_fts WHERE donor_fts MATCH ?) d ON d.id = c.id",
+         fts_words(text[:donor])},
+      text[:employer] &&
+        {"JOIN (SELECT rowid AS id FROM employer_fts WHERE employer_fts MATCH ?) e ON e.id = c.id",
+         fts_words(text[:employer])},
+      text[:recipient] &&
+        {"JOIN (SELECT DISTINCT fl.filing_id FROM filings fl JOIN (SELECT rowid AS id FROM filing_name_fts WHERE filing_name_fts MATCH ?) r ON r.id = fl.id) rf ON rf.filing_id = c.filing_id",
+         fts_words(text[:recipient])}
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.reduce({"", []}, fn {sql, param}, {acc_sql, acc_params} ->
+      {acc_sql <> "\n" <> sql, acc_params ++ [param]}
+    end)
+  end
+
+  defp where_clauses(text, ranges) do
+    clauses =
+      [
+        {"c.ctrib_city = ? COLLATE NOCASE", text[:city]},
+        {"c.amount_cents >= ?", ranges[:amount_min]},
+        {"c.amount_cents <= ?", ranges[:amount_max]},
+        {"c.rcpt_date >= ?", ranges[:date_from]},
+        {"c.rcpt_date <= ?", ranges[:date_to]}
+      ]
+      |> Enum.reject(fn {_, v} -> is_nil(v) end)
+
+    case clauses do
+      [] -> {"", []}
+      cs -> {"WHERE " <> Enum.map_join(cs, " AND ", &elem(&1, 0)), Enum.map(cs, &elem(&1, 1))}
+    end
+  end
+
+  # FTS5 query: each word of 3+ characters quoted and ANDed.
+  defp fts_words(v) do
+    v
+    |> String.split(~r/\s+/, trim: true)
+    |> Enum.filter(&(String.length(&1) >= @min_len))
+    |> case do
+      [] -> [v]
+      ws -> ws
+    end
+    |> Enum.map_join(" AND ", &("\"" <> String.replace(&1, "\"", "\"\"") <> "\""))
+  end
+
   defp text_criteria(params) do
     Enum.reduce_while(@text_fields, {:ok, %{}}, fn {key, _col}, {:ok, acc} ->
       case params |> Map.get(to_string(key), "") |> to_string() |> String.trim() do
         "" -> {:cont, {:ok, acc}}
-        v when byte_size(v) < @min_len -> {:halt, {:error, {:too_short, key}}}
+        v when key != :city and byte_size(v) < @min_len -> {:halt, {:error, {:too_short, key}}}
         v -> {:cont, {:ok, Map.put(acc, key, v)}}
       end
     end)
@@ -87,49 +137,6 @@ defmodule CalAccess.AdvancedSearch do
     do: {:error, :empty}
 
   defp not_empty(_, _), do: :ok
-
-  # FTS5 column filter per field; words inside a field are ANDed; quotes doubled.
-  defp fts_match(text) when map_size(text) == 0, do: {nil, []}
-
-  defp fts_match(text) do
-    match =
-      @text_fields
-      |> Enum.flat_map(fn {key, col} ->
-        case Map.get(text, key) do
-          nil ->
-            []
-
-          v ->
-            v
-            |> String.split(~r/\s+/, trim: true)
-            |> Enum.filter(&(String.length(&1) >= @min_len))
-            |> case do
-              [] -> [v]
-              ws -> ws
-            end
-            |> Enum.map(&"#{col}: \"#{String.replace(&1, "\"", "\"\"")}\"")
-        end
-      end)
-      |> Enum.join(" AND ")
-
-    {match, [match]}
-  end
-
-  defp range_where(ranges) do
-    clauses =
-      [
-        {"c.amount_cents >= ?", ranges[:amount_min]},
-        {"c.amount_cents <= ?", ranges[:amount_max]},
-        {"c.rcpt_date >= ?", ranges[:date_from]},
-        {"c.rcpt_date <= ?", ranges[:date_to]}
-      ]
-      |> Enum.reject(fn {_, v} -> is_nil(v) end)
-
-    case clauses do
-      [] -> {"", []}
-      cs -> {"WHERE " <> Enum.map_join(cs, " AND ", &elem(&1, 0)), Enum.map(cs, &elem(&1, 1))}
-    end
-  end
 
   defp money_cents(nil), do: nil
 

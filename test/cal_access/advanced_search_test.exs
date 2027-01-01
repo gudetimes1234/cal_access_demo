@@ -20,6 +20,8 @@ defmodule CalAccess.AdvancedSearchTest do
 
   test "empty and too-short requests are refused, not run" do
     assert AdvancedSearch.search(%{}) == {:error, :empty}
-    assert AdvancedSearch.search(%{"city" => "LA"}) == {:error, {:too_short, :city}}
+    assert AdvancedSearch.search(%{"employer" => "LA"}) == {:error, {:too_short, :employer}}
+    assert {:ok, r} = AdvancedSearch.search(%{"city" => "upland"})
+    assert Enum.all?(r.rows, &(String.downcase(&1.city) == "upland")) and r.rows != []
   end
 end

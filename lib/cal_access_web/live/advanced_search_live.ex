@@ -60,7 +60,8 @@ defmodule CalAccessWeb.AdvancedSearchLive do
           <h1 class="text-2xl font-semibold">Advanced search</h1>
           <div class="text-sm opacity-70">
             Itemized gifts, 2023-2024 cycle, same rows and rules as donor search. Shows the 50 largest
-            matches. Text fields need 3 characters or more. Not yet checked against official filings.
+            matches. Donor, employer and recipient match part of a name (3 characters or more);
+            city is the whole city name. Not yet checked against official filings.
           </div>
         </div>
 
@@ -85,7 +86,7 @@ defmodule CalAccessWeb.AdvancedSearchLive do
             class="input input-bordered w-full"
             id="as-employer"
           /></label>
-          <label class="space-y-1"><span>City</span>
+          <label class="space-y-1"><span>City (whole name)</span>
           <input
             type="text"
             name="city"

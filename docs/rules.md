@@ -382,11 +382,14 @@ match, since it doesn't affect any loaded row or any of the checked totals.
   under the filing-period rule; flagged Form 496 gifts appear with their
   label and are in no subtotal (the page has none). The 50 largest matches
   by amount; "there are more than 50" when a 51st exists.
-- Text fields (donor, employer, city, recipient) go through one FTS5
-  trigram table `gift_fts` (post.sql) over `donor_name`, `ctrib_emp`,
-  `ctrib_city`, `recipient_naml`, so no LIKE scan ever runs; each field
-  needs 3+ characters; words within a field are ANDed. `recipient_naml`
-  is the cover page's `FILER_NAML`, copied onto each gift at load.
+- Donor goes through `donor_fts`, employer through `employer_fts` (new,
+  trigram over `ctrib_emp` only), recipient through `filing_name_fts`
+  (trigram over the 9,346 cover names in `filings`, then `filing_id`);
+  3+ characters, words ANDed. City is the whole name, case-insensitive,
+  through `contributions_city_idx`. No LIKE scan ever runs. A first
+  version used one four-column trigram table (500 MB): warm it was fine,
+  cold on the 512 MB Fly machine "los angeles" timed out (>5 s) and
+  "retired" took 967 ms, so it was replaced the same day.
 - Amount and date ranges are plain predicates; with no text field the
   query walks `contributions_amount_idx` (amount DESC) and stops at 51.
 - No state totals apply to a search result, so no match rate.

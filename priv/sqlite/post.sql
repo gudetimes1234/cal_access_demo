@@ -23,16 +23,27 @@ CREATE VIRTUAL TABLE donor_fts USING fts5(
 );
 INSERT INTO donor_fts(donor_fts) VALUES ('rebuild');
 
--- Advanced search (docs/rules.md "Advanced search"): one trigram index over
--- donor, employer, city and recipient so every text field is matched by
--- index, never by a LIKE scan of 1.1M rows. Same external-content pattern.
-CREATE VIRTUAL TABLE gift_fts USING fts5(
-  donor_name, ctrib_emp, ctrib_city, recipient_naml,
+-- Advanced search (docs/rules.md "Advanced search"). A four-column trigram
+-- index was tried first: 500 MB, and a phrase like "los angeles" timed out
+-- cold on the 512 MB Fly machine. So: trigram only where substring search
+-- is needed (employer; donor already has donor_fts), a plain index for a
+-- whole, case-insensitive city name, and a tiny trigram index over the
+-- 9,346 filing cover names for the recipient.
+CREATE VIRTUAL TABLE employer_fts USING fts5(
+  ctrib_emp,
   content='contributions',
   content_rowid='id',
   tokenize='trigram'
 );
-INSERT INTO gift_fts(gift_fts) VALUES ('rebuild');
+INSERT INTO employer_fts(employer_fts) VALUES ('rebuild');
+CREATE VIRTUAL TABLE filing_name_fts USING fts5(
+  filer_naml,
+  content='filings',
+  content_rowid='id',
+  tokenize='trigram'
+);
+INSERT INTO filing_name_fts(filing_name_fts) VALUES ('rebuild');
+CREATE INDEX contributions_city_idx ON contributions (ctrib_city COLLATE NOCASE, amount_cents DESC);
 -- "50 largest" with only amount/date filters walks this index and stops.
 CREATE INDEX contributions_amount_idx ON contributions (amount_cents DESC, rcpt_date);
 
