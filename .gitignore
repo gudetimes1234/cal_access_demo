@@ -47,3 +47,4 @@ npm-debug.log
 
 # Built SQLite datastore: never committed, copied into the Docker image.
 /priv/data/
+.github/workflows/fly-deploy.yml
