@@ -40,13 +40,163 @@ defmodule Mix.Tasks.Calaccess.BuildSqlite do
     lake_dir: :string,
     cycle: :string,
     memory_limit: :string,
-    threads: :integer
+    threads: :integer,
+    only_sections: :string,
+    base: :string
   ]
+
+  @sections_dir "priv/sections"
+  # Machine-wide (not per worktree): one data build at a time on this machine.
+  @lock_path Path.join(System.tmp_dir!(), "calaccess-build.lock")
 
   @impl true
   def run(args) do
     {opts, _rest} = OptionParser.parse!(args, strict: @switches)
 
+    with_build_lock(fn ->
+      if Keyword.has_key?(opts, :only_sections),
+        do: run_sections_only(opts),
+        else: run_full(opts)
+    end)
+  end
+
+  # One data build at a time on this machine: a second `mix calaccess.build_*`
+  # refuses to start while another is running (three at once is what made
+  # the old pipeline slow).
+  defp with_build_lock(fun) do
+    File.mkdir_p!(Path.dirname(@lock_path))
+
+    case File.read(@lock_path) do
+      {:ok, pid} ->
+        {out, _} =
+          System.cmd("sh", ["-c", "kill -0 #{String.trim(pid)} 2>/dev/null && echo alive"])
+
+        if String.contains?(out, "alive"),
+          do:
+            Mix.raise(
+              "another data build is running (OS pid #{String.trim(pid)}); wait for it, never run two at once"
+            )
+
+      _ ->
+        :ok
+    end
+
+    File.write!(@lock_path, to_string(System.pid()))
+
+    try do
+      fun.()
+    after
+      File.rm(@lock_path)
+    end
+  end
+
+  # Section-only rebuild for builders: copy an existing full file, drop and
+  # rebuild just the named sections' tables from the Parquet lake the base
+  # file was built from. Never re-runs the gift classification.
+  defp run_sections_only(opts) do
+    names = opts |> Keyword.fetch!(:only_sections) |> String.split(",", trim: true)
+    base = Path.expand(Keyword.get(opts, :base, "priv/data/calaccess.sqlite3"))
+
+    out_path =
+      Path.expand(Keyword.get(opts, :out) || Mix.raise("--out is required with --only-sections"))
+
+    lake_dir = Path.expand(Keyword.get(opts, :lake_dir, "tmp/parquet-lake"))
+    memory_limit = Keyword.get(opts, :memory_limit, "2GB")
+    threads = Keyword.get(opts, :threads, 2)
+    cycle = Keyword.get(opts, :cycle, "2023-2024")
+    {from_date, to_date} = CalAccess.Ingest.Rules.cycle_range(cycle)
+
+    unless File.exists?(base), do: Mix.raise("base file not found: #{base}")
+    if Path.expand(base) == out_path, do: Mix.raise("--out must differ from --base")
+
+    sections = Enum.map(names, &section!/1)
+
+    {sha_out, 0} = System.cmd("sqlite3", [base, "SELECT value FROM meta WHERE key='zip_sha256';"])
+    sha256 = String.trim(sha_out)
+    parquet_dir = Path.join(lake_dir, sha256)
+
+    unless File.exists?(Path.join(parquet_dir, "_SUCCESS")),
+      do: Mix.raise("Parquet lake missing: #{parquet_dir}")
+
+    tmp_path = out_path <> ".building"
+    File.mkdir_p!(Path.dirname(out_path))
+    File.rm(tmp_path)
+    Mix.shell().info("copying #{base} -> #{tmp_path}")
+    File.cp!(base, tmp_path)
+
+    timings = []
+
+    {t, _} =
+      timed(fn -> Enum.each(sections, &sqlite3!(tmp_path, &1.schema, "schema #{&1.name}")) end)
+
+    timings = timings ++ [{"section schemas", t}]
+
+    vars = %{
+      "parquet_dir" => parquet_dir,
+      "sqlite_path" => tmp_path,
+      "from_date" => Date.to_iso8601(from_date),
+      "to_date" => Date.to_iso8601(to_date),
+      "run_label" => "section_#{System.system_time(:second)}",
+      "source_cycle" => cycle
+    }
+
+    loads = Enum.map(sections, & &1.load)
+
+    {t, _} =
+      timed(fn ->
+        duckdb!(
+          [priv("duckdb_ingest/00_macros.sql"), priv("duckdb_ingest/01_attach.sql") | loads],
+          vars,
+          memory_limit,
+          threads
+        )
+      end)
+
+    timings = timings ++ [{"DuckDB section loads", t}]
+
+    {t, _} =
+      timed(fn ->
+        for sec <- sections, sec.post, do: sqlite3!(tmp_path, sec.post, "post #{sec.name}")
+        sqlite3_sql!(tmp_path, "ANALYZE;", "analyze")
+      end)
+
+    timings = timings ++ [{"section indexes", t}]
+
+    File.rename!(tmp_path, out_path)
+    report(timings, out_path, Enum.map(sections, & &1.name))
+  end
+
+  @doc false
+  def section!(name) do
+    dir =
+      case Path.wildcard(Path.join(@sections_dir, "*_#{name}")) ++
+             Path.wildcard(Path.join(@sections_dir, name)) do
+        [d | _] -> d
+        [] -> Mix.raise("no section named #{name} under #{@sections_dir}")
+      end
+
+    %{
+      name: Path.basename(dir),
+      schema: Path.join(dir, "schema.sql"),
+      load: Path.join(dir, "load.sql"),
+      post: optional(Path.join(dir, "post.sql")),
+      fixture: optional(Path.join(dir, "fixture.sql"))
+    }
+  end
+
+  @doc false
+  def all_sections do
+    @sections_dir
+    |> Path.join("*")
+    |> Path.wildcard()
+    |> Enum.filter(&File.dir?/1)
+    |> Enum.sort()
+    |> Enum.map(&section!(Path.basename(&1)))
+  end
+
+  defp optional(path), do: if(File.exists?(path), do: path)
+
+  defp run_full(opts) do
     zip_path = Keyword.get(opts, :zip) || Mix.raise("--zip is required")
     out_path = Path.expand(Keyword.get(opts, :out, "priv/data/calaccess.sqlite3"))
     lake_dir = Path.expand(Keyword.get(opts, :lake_dir, "tmp/parquet-lake"))
@@ -93,15 +243,23 @@ defmodule Mix.Tasks.Calaccess.BuildSqlite do
     File.mkdir_p!(Path.dirname(out_path))
     File.rm(tmp_path)
 
-    {t, _} = timed(fn -> sqlite3!(tmp_path, priv("sqlite/schema.sql"), "create schema") end)
-    timings = timings ++ [{"sqlite schema", t}]
+    sections = all_sections()
+
+    {t, _} =
+      timed(fn ->
+        sqlite3!(tmp_path, priv("sqlite/schema.sql"), "create schema")
+        Enum.each(sections, &sqlite3!(tmp_path, &1.schema, "schema #{&1.name}"))
+      end)
+
+    timings = timings ++ [{"sqlite schema (core + #{length(sections)} sections)", t}]
 
     run_label = "sqlite_#{System.system_time(:second)}"
 
     {t, _} =
       timed(fn ->
         duckdb!(
-          [priv("duckdb_ingest/02_classify.sql"), priv("duckdb_ingest/03_load_sqlite.sql")],
+          [priv("duckdb_ingest/02_classify.sql"), priv("duckdb_ingest/03_load_sqlite.sql")] ++
+            Enum.map(sections, & &1.load),
           %{
             "parquet_dir" => parquet_dir,
             "run_label" => run_label,
@@ -119,13 +277,21 @@ defmodule Mix.Tasks.Calaccess.BuildSqlite do
         )
       end)
 
-    timings = timings ++ [{"DuckDB classify + write SQLite tables", t}]
+    timings = timings ++ [{"DuckDB classify + sections + write SQLite tables", t}]
 
-    {t, _} = timed(fn -> sqlite3!(tmp_path, priv("sqlite/post.sql"), "indexes + FTS5") end)
+    {t, _} =
+      timed(fn ->
+        for sec <- sections, sec.post, do: sqlite3!(tmp_path, sec.post, "post #{sec.name}")
+        sqlite3!(tmp_path, priv("sqlite/post.sql"), "indexes + FTS5 + VACUUM")
+      end)
+
     timings = timings ++ [{"sqlite indexes + FTS5 trigram + VACUUM", t}]
 
     File.rename!(tmp_path, out_path)
+    report(timings, out_path, Enum.map(sections, & &1.name))
+  end
 
+  defp report(timings, out_path, section_names) do
     Mix.shell().info("\n== Build report ==")
 
     Enum.each(timings, fn {label, s} ->
@@ -146,8 +312,26 @@ defmodule Mix.Tasks.Calaccess.BuildSqlite do
       ])
 
     Mix.shell().info("\n== #{out_path} ==\n" <> out)
+
+    {tables, 0} =
+      System.cmd("sqlite3", [
+        out_path,
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%' ORDER BY name;"
+      ])
+
+    for t <- String.split(tables, "\n", trim: true) do
+      {n, 0} = System.cmd("sqlite3", [out_path, "SELECT count(*) FROM #{t};"])
+      Mix.shell().info("  #{String.pad_trailing(t, 28)} #{String.trim(n)} rows")
+    end
+
+    Mix.shell().info("sections: #{Enum.join(section_names, ", ")}")
     %{size: bytes} = File.stat!(out_path)
     Mix.shell().info("file size: #{Float.round(bytes / 1_048_576, 1)} MB")
+  end
+
+  defp sqlite3_sql!(db_path, sql, label) do
+    {out, status} = System.cmd("sqlite3", [db_path, sql], stderr_to_stdout: true)
+    if status != 0, do: Mix.raise("sqlite3 step failed: #{label}\n#{out}")
   end
 
   defp timed(fun) do

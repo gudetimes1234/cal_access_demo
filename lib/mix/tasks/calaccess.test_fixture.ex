@@ -19,7 +19,17 @@ defmodule Mix.Tasks.Calaccess.TestFixture do
     File.mkdir_p!(Path.dirname(@path))
     File.rm(@path)
 
-    for sql <- ["priv/sqlite/schema.sql", "test/support/fixture.sql", "priv/sqlite/post.sql"] do
+    sections = Mix.Tasks.Calaccess.BuildSqlite.all_sections()
+
+    files =
+      ["priv/sqlite/schema.sql"] ++
+        Enum.map(sections, & &1.schema) ++
+        ["test/support/fixture.sql"] ++
+        Enum.flat_map(sections, &List.wrap(&1.fixture)) ++
+        Enum.flat_map(sections, &List.wrap(&1.post)) ++
+        ["priv/sqlite/post.sql"]
+
+    for sql <- files do
       {out, status} =
         System.cmd("sh", ["-c", "sqlite3 #{@path} < #{sql}"], stderr_to_stdout: true)
 
