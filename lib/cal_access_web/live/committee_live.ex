@@ -37,10 +37,6 @@ defmodule CalAccessWeb.CommitteeLive do
     ~H"""
     <Layouts.app flash={@flash}>
       <div class="max-w-3xl mx-auto py-8 space-y-6" id="committee-page">
-        <div :if={@result == {:error, :no_active_run}} class="text-sm opacity-70">
-          No active data — nothing to show yet
-        </div>
-
         <div :if={@result == {:error, :not_found}} class="text-sm opacity-70">
           No committee found for filer {@filer_id}
         </div>

@@ -41,22 +41,25 @@ if config_env() == :dev do
 end
 
 if config_env() == :prod do
-  database_url =
-    System.get_env("DATABASE_URL") ||
-      raise """
-      environment variable DATABASE_URL is missing.
-      For example: ecto://USER:PASS@HOST/DATABASE
-      """
+  # One read-only SQLite file, baked into the release image by the
+  # Dockerfile (never a network database). CALACCESS_DB overrides the path.
+  database_path = System.get_env("CALACCESS_DB") || "/app/data/calaccess.sqlite3"
 
-  maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
+  unless File.exists?(database_path) do
+    raise """
+    SQLite datastore not found at #{database_path}.
+    Build it with `mix calaccess.build_sqlite --zip dbwebexport.zip` and
+    copy it there, or set CALACCESS_DB to its path.
+    """
+  end
 
   config :cal_access, CalAccess.Repo,
-    # ssl: true,
-    url: database_url,
-    pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
-    # For machines with several cores, consider starting multiple pools of `pool_size`
-    # pool_count: 4,
-    socket_options: maybe_ipv6
+    database: database_path,
+    mode: :readonly,
+    journal_mode: :delete,
+    cache_size: -64_000,
+    temp_store: :memory,
+    pool_size: String.to_integer(System.get_env("POOL_SIZE") || "4")
 
   # The secret key base is used to sign/encrypt cookies and other secrets.
   # A default value is used in config/dev.exs and config/test.exs but you

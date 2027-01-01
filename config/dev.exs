@@ -1,17 +1,16 @@
 import Config
 
-# Configure your database
-# Defaults match docker-compose.yml. Override with the standard PG* variables
-# (PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE) to point at another database.
+# The app reads one SQLite file, built by `mix calaccess.build_sqlite`.
+# Override the path with CALACCESS_DB.
 config :cal_access, CalAccess.Repo,
-  username: System.get_env("PGUSER") || "postgres",
-  password: System.get_env("PGPASSWORD") || "postgres",
-  hostname: System.get_env("PGHOST") || "localhost",
-  port: String.to_integer(System.get_env("PGPORT") || "5432"),
-  database: System.get_env("PGDATABASE") || "cal_access_dev",
+  database: System.get_env("CALACCESS_DB") || "priv/data/calaccess.sqlite3",
+  mode: :readonly,
+  journal_mode: :delete,
+  cache_size: -64_000,
+  temp_store: :memory,
+  pool_size: 4,
   stacktrace: true,
-  show_sensitive_data_on_connection_error: true,
-  pool_size: 10
+  show_sensitive_data_on_connection_error: true
 
 # For development, we disable any cache and enable
 # debugging and code reloading.

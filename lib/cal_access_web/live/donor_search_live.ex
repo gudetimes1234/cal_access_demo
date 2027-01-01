@@ -49,10 +49,6 @@ defmodule CalAccessWeb.DonorSearchLive do
           Type at least 3 characters
         </div>
 
-        <div :if={@result == {:error, :no_active_run}} class="text-sm opacity-70">
-          No active data — nothing to search yet
-        </div>
-
         <div :if={match?({:ok, %{groups: []}}, @result)} class="text-sm opacity-70">
           No matches
         </div>
