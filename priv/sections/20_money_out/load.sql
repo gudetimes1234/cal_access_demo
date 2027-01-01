@@ -65,19 +65,34 @@ CREATE OR REPLACE TEMP TABLE expn_winner AS
   SELECT filing_id, max(amend_id) AS winning_amend_id FROM expn_raw GROUP BY 1;
 
 -- Rows that count: winning amendment, the filing belongs to a covers_in_cycle
--- filing (see above), a clean amount, and MEMO_CODE blank/'0'. MEMO_CODE =
--- 'X' rows are confirmed sub-itemizations of an already-counted parent row
--- (BAKREF_TID points at it; checked filing 591479 amend 0 -- 2026-12-31).
+-- filing (see above), a clean amount, and a MEMO_CODE this schedule treats
+-- as real money (the meaning of MEMO_CODE is NOT the same on every
+-- schedule -- checked 2026-12-31, see docs/rules.md "Money out"):
+--   * Schedule E/G: MEMO_CODE = 'X' rows are confirmed sub-itemizations of
+--     an already-counted parent row (BAKREF_TID points at it; checked
+--     filing 591479 amend 0). Drop them, or the parent's total is
+--     double-counted.
+--   * Schedule D: MEMO_CODE = 'X' rows were wrongly dropped by this same
+--     rule until this check. Checked every Schedule D memo-'X' row
+--     against every non-memo row in the same filing by BAKREF_TID/TRAN_ID:
+--     0 of 383 match a parent row. They are not sub-itemizations -- they
+--     are real, separately-reported spending (transfers between
+--     committees ("PET"), field program expenses, ad buys, "contribution
+--     made by sponsor"). Filing 2883627 proves the cost of dropping them:
+--     its Schedule D memo-'X' rows alone total $3,876,430.08 of the
+--     filing's own reported $4,126,430.08 (93.9%). Schedule D keeps these.
 -- The rare 'Y'/'S'/'y' codes (471 rows total across D+E) have no form-text
--- meaning and are conservatively excluded too rather than guessed at
--- (docs/decisions.md).
+-- meaning on any schedule and stay excluded everywhere (docs/decisions.md).
 CREATE OR REPLACE TEMP TABLE expn_final AS
   SELECT e.*
   FROM expn_raw e
   JOIN expn_winner w ON w.filing_id = e.filing_id AND w.winning_amend_id = e.amend_id
   JOIN covers_in_cycle c ON c.filing_id = e.filing_id
   WHERE e.amount IS NOT NULL
-    AND coalesce(e.memo_code, '0') = '0';
+    AND (
+      (e.schedule IN ('E', 'G') AND coalesce(e.memo_code, '0') = '0')
+      OR (e.schedule = 'D' AND coalesce(e.memo_code, '0') IN ('0', 'X'))
+    );
 
 -- Expense code labels straight from the Form 460 instructions (the fixed
 -- list printed on the Schedule E continuation sheet) -- NOT LOOKUP_CODES_CD,

@@ -64,3 +64,56 @@ totals unchanged); merge once confirmed, rebuild + deploy once more, update /sta
    main, in the live file, and listed Built on /status.
 3. Full rebuild: `mix calaccess.build_sqlite --zip <backup zip>`; deploy:
    `fly deploy --remote-only --ha=false --vm-memory 512 --yes`.
+
+## 2026-12-31 (later): parity gap-fixing pass
+User audit of the 4 live sections found real issues, in order of size:
+1. **Gift date vs filing period (item 1/3, not yet fixed — needs the
+   user's yes):** filing 2707687 is a real 2022 filing that leaked into
+   the 2023-2024 active run because ONE of its 353 rows has a mistyped
+   2023 date; filing 2894784 is missing a real $1,500 gift dated 2022 by
+   typo. Two candidate fixes were simulated against the raw Parquet and
+   BOTH have a real failure mode:
+   - "Trust the filing's own cover period instead of the gift's date":
+     some `CVR_CAMPAIGN_DISCLOSURE_CD` `THRU_DATE` values are themselves
+     corrupted to far-future garbage years (2047, 2103, 2999, 3016),
+     which would pull genuinely old (2000-2017) gifts into 2023-2024.
+   - "If a filing has ≥1 row dated in-cycle, rescue its other rows
+     regardless of their own date": this is what drags filing 2707687's
+     ~$121K of real 2022 money in, via the single typo'd row.
+   Net dollar change either way is small (~$1.6M-2.7M against a
+   $1.63B total) but the user has NOT said which of these (or a third,
+   bounded option) to apply. **Held.**
+2. **Schedule D `MEMO_CODE='X'` rule was wrong (item 4) — fixed.** See
+   docs/decisions.md #6, docs/rules.md "Money out". Not yet built:
+   showing the SMRY-reported Schedule D total next to ours on the
+   committee page (the user's "until it's settled" requirement) — this
+   needs a new table in `priv/sections/20_money_out/load.sql` plus a
+   template block, same shape as the existing Filings-section SMRY
+   comparison. Next concrete step for whoever picks this up.
+3. **Gift Schedule A/C match rate, item 2 (computed, not yet re-run after
+   fix 1 lands):** of 10,709 (filing, schedule) pairs with both a real
+   reported total and ≥1 loaded row, 10,669 exact (99.63%), 40 mismatched,
+   net +$262,442.02 (they report more than we loaded). Separately: one
+   filing (2707687, see above) loaded $0 on Schedule A despite a
+   $115,667.77 reported total, because every one of its real rows is
+   dated outside the cycle (correctly, since the filing itself is a 2022
+   filing) -- this is the same root cause as item 1/3, not a new bug.
+4. **Filing 3010063's "two totals" (item 5) — not a bug, explained.**
+   $9,789.08 (cash-on-hand block, SMRY F460 Line 5) = $9,664.08 (itemized
+   Schedule A+C, the Filings/Itemized-gifts sum) + $125.00 (Schedule B1
+   loans received, which nothing on this site loads). Added a one-line
+   note to the Cash on hand section explaining the gap.
+5. **False zeros (item 6) — fixed.** Gifts/Spending/Contributions-made
+   blocks no longer show "Sum: $0.00 (0 X)"; they say "No X loaded for
+   2023-2024" when a committee has none.
+6. **Navigation + rename (item 7) — fixed.** Persistent top nav
+   (Donors/Candidates/Late filings/Status) added to `root.html.heex`;
+   site renamed "CalAccess unofficial" (was "CalAccess donor search").
+7. **`FLY_API_TOKEN` GitHub secret (item 8) — checked, not removed.** Still
+   present with no workflow left to use it; recommended to the user for
+   removal, not removed here (see docs/decisions.md #8).
+
+Part 2 (ballot measures, lobbying, advanced search) is intentionally NOT
+started this pass -- the user said fix part 1 first. Item 1/3 is the only
+blocker left; everything else above is fixed, explained, or flagged as the
+next concrete step.

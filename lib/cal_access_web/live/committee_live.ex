@@ -224,9 +224,15 @@ defmodule CalAccessWeb.CommitteeLive do
 
       <section id="committee-gifts" class="space-y-3">
         <h2 class="text-lg font-semibold">Itemized gifts we loaded, 2023-2024</h2>
-        <div class="text-sm font-medium">
+        <div :if={@c.gifts.total_clean_count > 0} class="text-sm font-medium">
           Sum: {money(@c.gifts.clean_total)} ({@c.gifts.total_clean_count} gifts) — our itemized sum, not the
           committee's reported total (see Filings above for that)
+        </div>
+        <div
+          :if={@c.gifts.total_clean_count == 0 and @c.gifts.flagged == []}
+          class="text-sm opacity-70"
+        >
+          No gifts loaded for 2023-2024
         </div>
 
         <ul class="list-disc list-inside text-sm space-y-1" id="committee-gift-list">
@@ -283,13 +289,13 @@ defmodule CalAccessWeb.CommitteeLive do
     ~H"""
     <div :if={@spending}>
       <h2 class="text-lg font-semibold">Spending</h2>
-      <div class="text-sm font-medium">
+      <div :if={@spending.total_count > 0} class="text-sm font-medium">
         Sum: {money(@spending.sum)} ({@spending.total_count} payments) — itemized payments we
         loaded, 2023-2024, not yet checked against official filings
       </div>
 
       <div :if={@spending.rows == []} class="text-sm opacity-70">
-        No spending reported in the filings we loaded
+        No spending loaded for 2023-2024
       </div>
 
       <ul class="list-disc list-inside text-sm space-y-1" id="committee-spending-list">
@@ -332,13 +338,13 @@ defmodule CalAccessWeb.CommitteeLive do
     ~H"""
     <div :if={@contributions_made}>
       <h2 class="text-lg font-semibold">Contributions made</h2>
-      <div class="text-sm font-medium">
+      <div :if={@contributions_made.total_count > 0} class="text-sm font-medium">
         Sum: {money(@contributions_made.sum)} ({@contributions_made.total_count} payments) —
         Schedule D payments we loaded, 2023-2024, not yet checked against official filings
       </div>
 
       <div :if={@contributions_made.rows == []} class="text-sm opacity-70">
-        No contributions made reported in the filings we loaded
+        No contributions made loaded for 2023-2024
       </div>
 
       <ul class="list-disc list-inside text-sm space-y-1" id="committee-contributions-made-list">
@@ -373,7 +379,9 @@ defmodule CalAccessWeb.CommitteeLive do
       <h2 class="text-lg font-semibold">Cash on hand</h2>
       <div class="text-sm opacity-70">
         Per filing, as the committee itself reported it — never summed across filings, not yet
-        checked against official filings
+        checked against official filings. "Total contributions" here is the committee's own
+        Summary Page figure and can include loans received, so it can be a few dollars higher
+        than the Itemized gifts sum above, which is Schedule A/C only.
       </div>
 
       <div :if={@cash_on_hand.rows == []} class="text-sm opacity-70">

@@ -78,3 +78,23 @@ guess a number, never spend money. Reverse any of them by saying so.
    index bookkeeping, not filings with content a visitor would recognize.
    Reversible by dropping the `STMNT_TYPE NOT IN ('10005','10006')` filter
    in the same `load.sql`.
+6. **Schedule D now keeps `MEMO_CODE='X'` rows; Schedule E still drops
+   them.** The original section copied Schedule E's exclusion rule onto
+   Schedule D without checking Schedule D's own `BAKREF_TID`s. Checked
+   2026-12-31: 0 of 383 Schedule D memo-`'X'` rows with a `BAKREF_TID`
+   match a parent row in the same filing, so they are not
+   sub-itemizations. Fixed in `priv/sections/20_money_out/load.sql`;
+   fixes filing 2883627 from 94% short to exact, but the match rate
+   against `SMRY_CD` stays ~99.4% because some filers exclude their own
+   memo-`'X'` rows from their reported total and some don't (docs/rules.md
+   "Money out"). Reversible by re-adding `AND coalesce(memo_code,'0')<>'X'`
+   to the Schedule D branch of `expn_final`.
+7. **Site renamed "CalAccess unofficial"**, with a persistent top nav
+   (Donors/Candidates/Late filings/Status) in `root.html.heex`. The old
+   name, "CalAccess donor search", undersold what the site now covers.
+8. **The `FLY_API_TOKEN` GitHub Actions secret is still on the repo** even
+   though the workflow that used it was deleted twice this session
+   (`gudetimes1234/cal_access_demo`, checked by name only, value never
+   read). It has no workflow left to use it. Recommend the user remove it
+   from the repo's Settings -> Secrets, since nothing here can weaken a
+   security control someone else manages.

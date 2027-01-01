@@ -240,14 +240,26 @@ not duplicated here.
   overlaps 2023-2024 at all, and every row of that filing's winning
   amendment counts regardless of whether its own date is blank (Schedule D
   only has 10 blank dates out of 5.4M rows, so this mostly affects E/G).
-- **MEMO_CODE = 'X' rows are excluded** from the spending/contributions-made
-  sums on both schedules -- checked directly on Schedule E (filing 591479
-  amend 0: `MEMO_REFNO`/`BAKREF_TID` point a memo row at an already-counted
-  parent transaction, several `AMOUNT`s NULL) -- the same sub-itemization
-  pattern the gift pipeline excludes on RCPT, confirmed independently here
-  rather than assumed. The rare `'Y'`/`'S'`/`'y'` codes (471 rows total
-  across D+E) have no meaning in the form text and are excluded too rather
-  than guessed at.
+- **MEMO_CODE = 'X' means something different on Schedule D than on
+  Schedule E -- checked directly, not assumed, on both (2026-12-31).** On
+  Schedule E, `MEMO_REFNO`/`BAKREF_TID` point a memo row at an
+  already-counted parent transaction (filing 591479 amend 0) -- a real
+  sub-itemization, and excluding it is correct (confirms the same pattern
+  the gift pipeline excludes on RCPT). On Schedule D, this does NOT hold:
+  every one of the 383 Schedule D memo-`'X'` rows with a `BAKREF_TID` was
+  checked against the rest of its own filing, and 0 of 383 match a parent
+  row by `TRAN_ID`. They are not sub-itemizations -- they are real,
+  separately-reported spending (transfers between committees ("PET"),
+  field program expenses, ad buys, "contribution made by sponsor"), and
+  the state's own Schedule D Line 1 total usually includes them: filing
+  2883627's memo-`'X'` rows alone are $3,876,430.08 of its own reported
+  $4,126,430.08 (93.9%). Previously this rule excluded `'X'` on both
+  schedules, reasoning from Schedule E's pattern without checking
+  Schedule D's own `BAKREF_TID`s -- that was the bug, fixed 2026-12-31 in
+  `priv/sections/20_money_out/load.sql`: Schedule D now keeps `'X'` rows,
+  Schedule E still drops them. The rare `'Y'`/`'S'`/`'y'` codes (471 rows
+  total across D+E) have no meaning in the form text and are excluded on
+  both rather than guessed at.
 - **Schedule G ("payments by agent") is never added to the spending sum.**
   The Form 460 instructions: "you may disclose the subvendor payments on
   Schedule E or Schedule G" -- i.e. the same payment can legally appear on
@@ -264,17 +276,21 @@ not duplicated here.
     remaining mismatch (filing 2998162, $1,140.56) was not tracked down
     further -- reported, not forced.
   - **Schedule D:** our sum (`contributions_made`) vs `SMRY_CD`
-    `FORM_TYPE='D' LINE_ITEM='1'`. 7,658 filings loaded; 7,644 compared;
-    7,605 exact (**99.49%**). The ten biggest misses are all the same
-    pattern: a committee whose Schedule D rows are ALL (or nearly all)
-    `MEMO_CODE='X'`, where the committee's own Line 1 total still counts
-    them (e.g. filing 2883627: our sum $250,000.00 vs their $4,126,430.08 --
-    every row but one is memo'd). This is the opposite of what Schedule
-    E's memo convention means, and is NOT applied consistently by filers:
-    filing 2969193's 24 memo'd D rows are correctly excluded from a Line 1
-    of $0. Kept the single Schedule-E-consistent rule (exclude `'X'`) on
-    both schedules rather than special-casing D to chase the match rate --
-    the mismatches are filer inconsistency, not an ingest bug.
+    `FORM_TYPE='D' LINE_ITEM='1'`, recomputed 2026-12-31 after the
+    `MEMO_CODE` fix above. 7,672 filings compared, 7,628 exact
+    (**99.43%**). Filing 2883627, the worst miss under the old rule (our
+    sum $250,000.00 vs their $4,126,430.08), is now exact. The remaining
+    44 mismatches run the other way -- our sum now OVER-shoots the
+    state's own total, e.g. filing 2969193: our sum $29,917.72 (24
+    memo-`'X'` rows, none BAKREF-linked to a parent) vs their reported
+    $0.00. This is real filer inconsistency, now checked both ways: some
+    filers' own software includes memo-`'X'` Schedule D rows in their
+    Line 1 total, some don't, and neither group's memo rows are genuine
+    sub-itemizations (0 of 383 BAKREF-matched). There is no single rule
+    that reproduces every filer's own total. Until this is resolved
+    further, the committee page must show the reported total next to
+    ours for Schedule D, the same way the Filings section already does
+    for gifts -- **not yet built** (docs/progress.md).
   - Never sum ending cash (Line 16) across filings; never add
     AMOUNT_A ("this period") to AMOUNT_B ("calendar year") on lines 5/11.
 

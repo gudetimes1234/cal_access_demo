@@ -6,8 +6,8 @@
     <meta name="csrf-token" content={get_csrf_token()} />
     <meta :if={assigns[:noindex]} name="robots" content="noindex, nofollow" />
     <.live_title
-      default="CalAccess donor search"
-      suffix=" · CalAccess donor search (unofficial)"
+      default="CalAccess unofficial"
+      suffix=" · CalAccess unofficial"
       phx-no-format
     >{assigns[:page_title]}</.live_title>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
@@ -43,6 +43,13 @@
     </script>
   </head>
   <body>
+    <nav class="flex gap-4 text-sm p-3 border-b flex-wrap" id="site-nav">
+      <a href="/" class="link font-semibold">CalAccess unofficial</a>
+      <a href="/" class="link">Donors</a>
+      <a href="/candidates" class="link">Candidates</a>
+      <a href="/late" class="link">Late filings</a>
+      <a href="/status" class="link">Status</a>
+    </nav>
     {@inner_content}
   </body>
 </html>
