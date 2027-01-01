@@ -33,9 +33,9 @@ the table is already sitting in the Parquet lake, not that it's missing.
 | Committee filing history — every filing, every form type | `FILER_FILINGS_CD` | **Built** — filings since 2015-01-01 only; all years measured 238.9 MB, over the 150 MB section budget. See `/filings/:filer_id` and the committee page. |
 | Candidate page | `FILERNAME_CD`, `FILER_TO_FILER_TYPE_CD` | **Built** — `/candidates` (search) and `/candidates/:filer_id`. |
 | Candidate ↔ committee linkage | `FILER_LINKS_CD` — **not** `CAND_ID` on the cover page, which is 0.19% filled (1,402 of 727,757 rows) | **Built** — direction resolved via `filer_type`, not `FILER_ID_A`/`B` position (91.7% of `abs(LINK_TYPE)=12011` rows resolve). See docs/rules.md "Candidates". |
-| Late contributions ≥$1,000 (Form 497) | `S497_CD` (249 MB) | **Not built** |
-| Late independent expenditures made (Form 496) | `S496_CD` — currently only used internally, to decide whether an F496P3 gift row is a duplicate of a later F460 gift (the "possible duplicate 496" flag). Never shown as its own page. | **Partial** |
-| Late independent expenditures received (Form 498) | `S498_CD` | **Not built** |
+| Late contributions ≥$1,000 (Form 497) | `S497_CD` (249 MB) | **Built** — `/late` and the committee page's Late filings block. 86,156 2023–2024 rows loaded. |
+| Late independent expenditures made (Form 496) | `S496_CD` — also still used internally to decide whether an F496P3 gift row is a duplicate of a later F460 gift | **Built** — 6,031 rows loaded. |
+| Late independent expenditures received (Form 498) | `S498_CD` | **Built** — 2,447 rows loaded. |
 | Ballot measures — for/against committees, totals | `BALLOT_MEASURES_CD` (17 KB — names/dates only; totals still come from the committees' own `RCPT_CD`/`SMRY_CD`) | **Not built** |
 | Major donors, slate mailers, parties | same committee/filer tables above, under a different `FILER_TO_FILER_TYPE_CD` type | **Need a look** — haven't confirmed how the real site treats these differently from an ordinary committee |
 | Behested payments | No table in this zip's 80 matches it | **Not in export** |

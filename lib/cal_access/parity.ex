@@ -57,14 +57,14 @@ defmodule CalAccess.Parity do
             :built,
             "not CAND_ID: it's 0.19% filled on the cover page"
           ),
-          row("Late contributions ≥$1,000 (Form 497)", "S497_CD (249 MB)", :not_built, nil),
+          row("Late contributions ≥$1,000 (Form 497)", "S497_CD (249 MB)", :built, nil),
           row(
             "Late independent expenditures made (Form 496)",
             "S496_CD",
-            :partial,
-            "used only to flag possible duplicate gifts, never shown as its own page"
+            :built,
+            "also still used internally to flag possible-duplicate gifts"
           ),
-          row("Late independent expenditures received (Form 498)", "S498_CD", :not_built, nil),
+          row("Late independent expenditures received (Form 498)", "S498_CD", :built, nil),
           row("Ballot measures — for/against, totals", "BALLOT_MEASURES_CD", :not_built, nil),
           row(
             "Major donors, slate mailers, parties",

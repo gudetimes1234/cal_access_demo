@@ -19,14 +19,14 @@ section each in worktrees; a different agent checks each builder's numbers.
 ## Done (merged to main)
 - `section/filing-history` — 871,993 filing rows, 2015+ only (all-years was 238.9MB). Checker CONFIRMED (2 cosmetic wording fixes applied).
 - `section/candidates` — 12,003 candidate-committee links, 20,681 candidates. Checker CONFIRMED (1 checker-packet wording fix applied; one line wired into /candidates/:id at merge time: the shared filing-history component).
+- `section/late-filings` — 86,156 F497, 6,031 F496, 2,447 F498 rows, /late + a LiveComponent block on the committee page. Checker CONFIRMED every numeric claim independently, no fixes needed.
 
 ## Running
 - `section/money-out` — building (EXPN_CD spending, Schedule D, SMRY_CD cash on hand).
-- `section/late-filings` — built (86,156 F497, 6,031 F496, 2,447 F498 rows); checker running.
-- Full rebuild of priv/data/calaccess.sqlite3 with candidates + filing-history running in the background (pid 907624).
+- Full rebuild of priv/data/calaccess.sqlite3 with candidates + filing-history + late-filings running in the background (pid 923214).
 
 Each builder writes docs/rules.md (its rule), docs/sections/<name>-checks.md (checker packet) and fixture rows.
-Next for the lead: merge late-filings and money-out once each checker confirms, full rebuild, deploy, test the public URL, update /status.
+Next for the lead: deploy this rebuild and update /status (3 of 4 sections in), merge money-out once its checker confirms, rebuild + deploy again.
 
 ## Parked
 - **Every year back to 1999** — estimate only, per the brief (docs/decisions.md #5): the file would pass 2 GB.
