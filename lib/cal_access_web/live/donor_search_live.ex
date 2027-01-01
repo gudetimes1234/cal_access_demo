@@ -44,6 +44,13 @@ defmodule CalAccessWeb.DonorSearchLive do
     {:noreply, socket |> assign(:result, result) |> assign(:searching, false)}
   end
 
+  # `start_async/3` cancels the previous task for the same key the moment
+  # a new one starts -- normal while someone is still typing, not a crash.
+  # Only a reason other than :killed means the query itself blew up.
+  def handle_async(:search, {:exit, :killed}, socket) do
+    {:noreply, socket}
+  end
+
   def handle_async(:search, {:exit, reason}, socket) do
     require Logger
     Logger.error("donor search task exited: #{inspect(reason)}")
@@ -80,6 +87,7 @@ defmodule CalAccessWeb.DonorSearchLive do
             value={@query}
             placeholder="Search donor name (e.g. frank nelson)"
             autocomplete="off"
+            phx-debounce="300"
             class="input input-bordered w-full"
           />
         </form>
