@@ -110,6 +110,42 @@ defmodule CalAccess.MoneyOut do
     }
   end
 
+  @doc """
+  Per filing: the Schedule D totals the committee itself reported (SMRY
+  Lines 1-3) next to the sum of the Schedule D rows we loaded for that
+  filing. Newest first, capped at 50 filings. Never summed across filings.
+  """
+  def schedule_d_totals(filer_id) when is_binary(filer_id) do
+    sql = """
+    SELECT filing_id, amend_id, rpt_date, from_date, thru_date,
+           reported_itemized_cents, reported_unitemized_cents, reported_total_cents,
+           our_itemized_cents, our_row_count
+    FROM schedule_d_totals
+    WHERE filer_id = ?
+    ORDER BY rpt_date DESC NULLS LAST, filing_id DESC
+    LIMIT 50
+    """
+
+    %{rows: rows} = Repo.query!(sql, [filer_id])
+
+    Enum.map(rows, fn [filing_id, amend_id, rpt_date, from_date, thru_date, ri, ru, rt, ours, n] ->
+      %{
+        filing_id: filing_id,
+        amend_id: amend_id,
+        rpt_date: rpt_date,
+        from_date: from_date,
+        thru_date: thru_date,
+        reported_itemized: ri && Search.cents_to_decimal(ri),
+        reported_unitemized: ru && Search.cents_to_decimal(ru),
+        reported_total: rt && Search.cents_to_decimal(rt),
+        our_itemized: Search.cents_to_decimal(ours),
+        our_row_count: n,
+        matches?: ri == ours,
+        pdf_url: pdf_url(filing_id, amend_id)
+      }
+    end)
+  end
+
   @doc "Schedule D rows (contributions/independent expenditures made) for `filer_id`, newest first."
   def contributions_made(filer_id, page \\ 1) when is_binary(filer_id) do
     %{rows: [[total_count]]} =

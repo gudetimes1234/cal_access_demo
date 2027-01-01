@@ -57,4 +57,13 @@ defmodule CalAccess.MoneyOutTest do
     # amend 0 totaled $192,627.00; amend 1 (the winner) totals $3,192,627.00
     assert Decimal.equal?(s.sum, Decimal.new("3192627.00"))
   end
+
+  test "schedule D reported totals sit next to ours per filing, never summed" do
+    [t] = MoneyOut.schedule_d_totals("1357479")
+    assert t.filing_id == "2847258"
+    assert Decimal.equal?(t.reported_itemized, Decimal.new("172000.00"))
+    assert Decimal.equal?(t.our_itemized, Decimal.new("2500.00"))
+    refute t.matches?
+    assert MoneyOut.schedule_d_totals("9999999999") == []
+  end
 end

@@ -43,3 +43,13 @@ INSERT INTO expenditures (filing_id, amend_id, filer_id, schedule, payee_naml, p
   ('1002967', 1, '782200', 'E', 'Committee to Elect Mark Bautista', NULL, 'Madera', 'CA', 'CTB', 'contribution (nonmonetary)', NULL, NULL, 500000),
   ('1002967', 1, '782200', 'E', 'California State Council of Service Employees COPE PAC', NULL, 'Sacramento', 'CA', 'CTB', 'contribution (nonmonetary)', NULL, NULL, 13000000),
   ('1002967', 1, '782200', 'E', 'California State Council of Service Employees Political Action Issues, Defense & Advocacy', NULL, 'Sacramento', 'CA', 'CTB', 'contribution (nonmonetary)', NULL, NULL, 300000000);
+
+-- Filing 2847258 amend 0's own Schedule D summary (SMRY_CD FORM_TYPE='D',
+-- real values): Line 1 itemized $172,000.00, Line 2 $0, Line 3 $172,000.00.
+-- The fixture only carries one of its Schedule D rows ($2,500), so the page
+-- shows $172,000.00 reported next to $2,500.00 loaded -- exactly the
+-- "side by side, never summed" shape the rule asks for.
+INSERT INTO schedule_d_totals (filing_id, amend_id, filer_id, rpt_date, from_date, thru_date,
+                               reported_itemized_cents, reported_unitemized_cents, reported_total_cents,
+                               our_itemized_cents, our_row_count) VALUES
+  ('2847258', 0, '1357479', '2023-10-02', '2023-07-01', '2023-09-30', 17200000, 0, 17200000, 250000, 1);

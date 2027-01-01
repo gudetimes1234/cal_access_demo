@@ -114,6 +114,7 @@ defmodule CalAccessWeb.CommitteeLive do
         MoneyOut.contributions_made(filer_id, contributions_made_page)
       )
       |> assign(:cash_on_hand, MoneyOut.cash_on_hand(filer_id, cash_on_hand_page))
+      |> assign(:schedule_d_totals, MoneyOut.schedule_d_totals(filer_id))
     rescue
       e ->
         require Logger
@@ -123,6 +124,7 @@ defmodule CalAccessWeb.CommitteeLive do
         |> assign(:spending, nil)
         |> assign(:contributions_made, nil)
         |> assign(:cash_on_hand, nil)
+        |> assign(:schedule_d_totals, [])
     end
   end
 
@@ -361,6 +363,34 @@ defmodule CalAccessWeb.CommitteeLive do
         total_pages={@contributions_made.total_pages}
         event="contributions_made_page"
       />
+
+      <div :if={@schedule_d_totals != []} class="space-y-2" id="committee-schedule-d-reported">
+        <h3 class="font-medium text-sm">Schedule D as reported, per filing</h3>
+        <div class="text-sm opacity-70">
+          The committee's own Summary Page figures (Schedule D lines 1-3) next to the Schedule D
+          rows we loaded for the same filing. Shown side by side, never added together; where they
+          differ, the filing's own PDF is the reference.
+        </div>
+        <div :for={t <- @schedule_d_totals} class="border rounded p-3 text-sm space-y-1">
+          <div class="font-medium">
+            Filed {t.rpt_date}
+            <span :if={t.from_date && t.thru_date} class="opacity-70">
+              (period {t.from_date} to {t.thru_date})
+            </span>
+            — <.link href={t.pdf_url} target="_blank" class="link">PDF</.link>
+          </div>
+          <div>
+            Reported: itemized {money_or_missing(t.reported_itemized)}, unitemized {money_or_missing(
+              t.reported_unitemized
+            )}, total {money_or_missing(t.reported_total)}
+          </div>
+          <div class={[t.matches? && "opacity-70"]}>
+            We loaded: {money(t.our_itemized)} ({t.our_row_count} rows)
+            <span :if={t.matches?}>— matches the reported itemized line</span>
+            <span :if={!t.matches?} class="font-medium">— differs from the reported itemized line</span>
+          </div>
+        </div>
+      </div>
     </div>
     """
   end
@@ -409,4 +439,9 @@ defmodule CalAccessWeb.CommitteeLive do
     </div>
     """
   end
+
+  # "Not reported" beats a false $0.00 (docs/rules.md: never show a zero when
+  # the truth is "we don't have this").
+  defp money_or_missing(nil), do: "not reported"
+  defp money_or_missing(d), do: money(d)
 end

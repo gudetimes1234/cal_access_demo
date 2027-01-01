@@ -117,3 +117,20 @@ Part 2 (ballot measures, lobbying, advanced search) is intentionally NOT
 started this pass -- the user said fix part 1 first. Item 1/3 is the only
 blocker left; everything else above is fixed, explained, or flagged as the
 next concrete step.
+
+## 2027-01-01 (session: gallery fixes, gallery v2, Schedule D side by side)
+
+- Done: Step 1 of the three-step prompt (phone tables, 10-row committee
+  sections with summary nav, plain error pages, header nav wraps on
+  phones). Deployed. Commits 0cee122, c1f7f3b.
+- Done: gallery v2 on branch `screenshot-gallery` (never merge: test hook).
+  Prod mode, real disconnect, phone overflow check, controls coverage,
+  review.json counts. Run 2: 69 states, 69 passed, 0 failed, 0 look
+  wrong, 0 couldn't capture.
+- Done: Schedule D reported total next to ours (`schedule_d_totals`,
+  committee page block `#committee-schedule-d-reported`). Section rebuild
+  took 24 s. Gift totals unchanged (1,147,580 / $1,634,253,739.17).
+- Parked: the date rule (prompt 17 does not exist on this machine; needs
+  the approved rule text and its four checks). Ballot measures, lobbying,
+  advanced search: not started in this session.
+

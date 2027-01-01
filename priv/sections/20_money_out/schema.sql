@@ -60,3 +60,23 @@ CREATE TABLE cash_on_hand (
   total_expenditures_calendar_cents  INTEGER, -- Line 11, Column B
   PRIMARY KEY (filing_id, amend_id)
 );
+
+-- Schedule D as the committee itself reported it on the same filing
+-- (SMRY_CD FORM_TYPE='D': Line 1 itemized, Line 2 unitemized, Line 3
+-- total), next to the sum of the Schedule D rows we loaded for that
+-- filing. Shown side by side on the committee page; never added together
+-- and never used in place of either (docs/rules.md "Money out").
+CREATE TABLE schedule_d_totals (
+  filing_id                TEXT NOT NULL,
+  amend_id                 INTEGER NOT NULL,
+  filer_id                 TEXT NOT NULL,
+  rpt_date                 TEXT,
+  from_date                TEXT,
+  thru_date                TEXT,
+  reported_itemized_cents  INTEGER,  -- Line 1, AMOUNT_A
+  reported_unitemized_cents INTEGER, -- Line 2, AMOUNT_A
+  reported_total_cents     INTEGER,  -- Line 3, AMOUNT_A
+  our_itemized_cents       INTEGER NOT NULL, -- sum of contributions_made rows we loaded for this filing
+  our_row_count            INTEGER NOT NULL,
+  PRIMARY KEY (filing_id, amend_id)
+);

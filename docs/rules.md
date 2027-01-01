@@ -301,3 +301,27 @@ its 32.1%) and the structural conclusion -- that joining `filings` would
 silently drop a large minority of spending filings -- both held up. Left as
 an open, low-materiality discrepancy rather than re-chased to an exact
 match, since it doesn't affect any loaded row or any of the checked totals.
+
+## Schedule D: reported total next to ours (added 2027-01-01)
+
+- Table `schedule_d_totals`, one row per Form 460 filing in the cycle
+  (winning amendment only, same `covers_in_cycle` rule as `cash_on_hand`):
+  the committee's own Summary Page Schedule D figures from `SMRY_CD`
+  (`FORM_TYPE='D'`, Line 1 itemized, Line 2 unitemized, Line 3 total,
+  `AMOUNT_A`) next to the sum of the `contributions_made` rows we loaded
+  for that same filing. Rule in one sentence: **show the filer's number
+  and ours side by side for the same filing, never add them, never pick
+  one silently.** A missing Summary line shows as "not reported", never
+  $0.00.
+- Match rate on the 2026-12-29 export: 12,630 filings have a Schedule D
+  Line 1; 12,586 (99.65%) equal our loaded sum to the cent. 44 differ:
+  43 where our sum is larger than the reported line ($359,187.00 in
+  total, the reported line is $0.00 or far below the rows on the same
+  filing, e.g. filing 2969193: reported $0.00, 24 rows loaded summing
+  $29,917.72) and 1 where ours is smaller ($1,140.56). Causes are NOT
+  established: no PDF has been opened for these 44, so they are shown as
+  "differs from the reported itemized line" on the page and left at
+  that. Filing 2847258 (reported $172,000.00, 15 rows loaded, match) and
+  2883627 (reported $4,126,430.08, 42 rows, match) are the two fixture
+  cases.
+

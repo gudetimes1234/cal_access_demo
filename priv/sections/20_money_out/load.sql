@@ -185,3 +185,33 @@ INSERT INTO sq.cash_on_hand (filing_id, amend_id, filer_id, rpt_date, from_date,
   WHERE c.form_type = 'F460'
   GROUP BY c.filing_id, c.amend_id, c.filer_id, c.rpt_date, c.from_date, c.thru_date
   ORDER BY c.filing_id;
+
+-- ---------------------------------------------------------------------------
+-- Schedule D reported totals next to ours, per filing (Form 460 only; the
+-- Schedule D summary lives on the F460 Summary Page).
+CREATE OR REPLACE TEMP TABLE smry_d AS
+  SELECT FILING_ID AS filing_id, try_cast(AMEND_ID AS INTEGER) AS amend_id, trim(LINE_ITEM) AS line_item,
+         calaccess_parse_amount(AMOUNT_A) AS amount_a
+  FROM read_parquet(getvariable('parquet_dir') || '/smry_cd.parquet')
+  WHERE FORM_TYPE = 'D' AND trim(LINE_ITEM) IN ('1', '2', '3');
+
+CREATE OR REPLACE TEMP TABLE ours_d AS
+  SELECT filing_id, amend_id, sum(amount_cents) AS our_cents, count(*) AS n
+  FROM sq.contributions_made GROUP BY 1, 2;
+
+INSERT INTO sq.schedule_d_totals (filing_id, amend_id, filer_id, rpt_date, from_date, thru_date,
+                                  reported_itemized_cents, reported_unitemized_cents, reported_total_cents,
+                                  our_itemized_cents, our_row_count)
+  SELECT c.filing_id, c.amend_id, c.filer_id, strftime(c.rpt_date, '%Y-%m-%d'),
+         strftime(c.from_date, '%Y-%m-%d'), strftime(c.thru_date, '%Y-%m-%d'),
+         (MAX(CASE WHEN s.line_item = '1' THEN s.amount_a END) * 100)::BIGINT,
+         (MAX(CASE WHEN s.line_item = '2' THEN s.amount_a END) * 100)::BIGINT,
+         (MAX(CASE WHEN s.line_item = '3' THEN s.amount_a END) * 100)::BIGINT,
+         coalesce(MAX(o.our_cents), 0), coalesce(MAX(o.n), 0)
+  FROM covers_in_cycle c
+  JOIN smry_d s ON s.filing_id = c.filing_id AND s.amend_id = c.amend_id
+  LEFT JOIN ours_d o ON o.filing_id = c.filing_id AND o.amend_id = c.amend_id
+  WHERE c.form_type = 'F460'
+  GROUP BY c.filing_id, c.amend_id, c.filer_id, c.rpt_date, c.from_date, c.thru_date
+  HAVING MAX(CASE WHEN s.line_item = '1' THEN s.amount_a END) IS NOT NULL OR MAX(o.our_cents) IS NOT NULL
+  ORDER BY c.filing_id;
