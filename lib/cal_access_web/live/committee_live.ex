@@ -202,6 +202,12 @@ defmodule CalAccessWeb.CommitteeLive do
         </div>
         <.filing_list rows={@filing_history.rows} paging={@filing_history} />
       </section>
+
+      <.live_component
+        module={CalAccessWeb.LateFilingsComponents}
+        id="late-filings"
+        filer_id={@c.filer_id}
+      />
     </div>
     """
   end

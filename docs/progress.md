@@ -9,6 +9,12 @@ section each in worktrees; a different agent checks each builder's numbers.
   (`priv/sections/`, `mix calaccess.build_section`, build lock), `filers` +
   `filer_xrefs` tables, `CalAccess.Paging`, `money/1` formatting,
   docs/sections.md (the builder contract), docs/decisions.md.
+- **Late filings** (branch `section/late-filings`, not yet merged):
+  `/late` (497/496/498, tabbed, newest first) and the "Late filings"
+  block on `/committees/:filer_id`. Rule + checks in docs/rules.md
+  ("Late filings") and docs/sections/late-filings-checks.md. Build: 6.9s,
+  86,156+6,031+2,447 rows, 18 MB added to the file (399.3 MB total). 53
+  tests pass. Awaiting a checker before merge.
 
 ## Done (merged to main)
 - `section/filing-history` — 871,993 filing rows, 2015+ only (all-years was 238.9MB). Checker CONFIRMED (2 cosmetic wording fixes applied).
