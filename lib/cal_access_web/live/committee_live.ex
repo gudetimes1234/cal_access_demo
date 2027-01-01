@@ -178,10 +178,16 @@ defmodule CalAccessWeb.CommitteeLive do
         <div class="font-medium">Ballot measures this committee named on its cover pages</div>
         <ul class="list-disc list-inside">
           <li :for={m <- @measures}>
-            <span :if={m.number}>No. {m.number} · </span>“{m.name || "(no name given)"}”<span :if={
-              m.place
-            }> · {m.place}</span>
-            <span :if={m.election}> · election {m.election}</span>
+            <.link :if={m.key} navigate={~p"/measures/#{m.key}"} class="link font-medium">{m.label}</.link>
+            <span :if={m.key && m.official_title}>{m.official_title}</span>
+            <span :if={m.key}> — </span>
+            <span :if={m.source != "committee name"}>
+              <span :if={m.number && !m.key}>No. {m.number} · </span>“{m.name || "(no name given)"}”<span :if={
+                m.place
+              }> · {m.place}</span>
+              <span :if={m.election}> · election {m.election}</span>
+            </span>
+            <span :if={m.source == "committee name"} class="opacity-70">(from this committee's own name)</span>
             — {m.stance}
           </li>
         </ul>

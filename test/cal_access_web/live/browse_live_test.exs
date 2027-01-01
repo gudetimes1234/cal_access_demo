@@ -2,9 +2,15 @@ defmodule CalAccessWeb.BrowseLiveTest do
   use CalAccessWeb.ConnCase, async: true
   import Phoenix.LiveViewTest
 
-  test "home page shows the lists with no typing", %{conn: conn} do
+  test "home page shows the lists with no typing, fights first", %{conn: conn} do
     {:ok, page, html} = live(conn, "/")
+    assert html =~ "Who funds California politics?"
+    assert html =~ "Loading the lists"
+    html = render_async(page)
     assert html =~ "itemized gifts we loaded, 2023-2024"
+    assert has_element?(page, "#home-fights a[href='/measures/P%7C36']", "Prop 36")
+    assert has_element?(page, "#home-fights", "1 committee")
+    refute render(page) =~ "1 committees"
     assert has_element?(page, "#home-top-donors a", "Katalin Antal")
     assert has_element?(page, "#home-top-committees a", "CASTILLO FOR ASSEMBLY 2024; LETICIA")
     assert has_element?(page, "#home-biggest-gifts", "$4,897.00")

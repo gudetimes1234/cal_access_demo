@@ -133,6 +133,7 @@ defmodule Mix.Tasks.Calaccess.BuildSqlite do
 
     vars = %{
       "parquet_dir" => parquet_dir,
+      "sections_dir" => Path.expand(@sections_dir),
       "sqlite_path" => tmp_path,
       "from_date" => Date.to_iso8601(from_date),
       "to_date" => Date.to_iso8601(to_date),
@@ -262,6 +263,7 @@ defmodule Mix.Tasks.Calaccess.BuildSqlite do
             Enum.map(sections, & &1.load),
           %{
             "parquet_dir" => parquet_dir,
+            "sections_dir" => Path.expand(@sections_dir),
             "run_label" => run_label,
             "from_date" => Date.to_iso8601(from_date),
             "to_date" => Date.to_iso8601(to_date),

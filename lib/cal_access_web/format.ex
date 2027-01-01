@@ -35,6 +35,26 @@ defmodule CalAccessWeb.Format do
     sign <> "$" <> group_thousands(whole) <> "." <> frac
   end
 
+  @doc "\"1 committee\", \"2 committees\". Regular plurals only."
+  def plural(1, noun), do: "1 #{noun}"
+  def plural(n, noun), do: "#{n} #{noun}s"
+
+  @doc """
+  Cuts a very long committee name for lists (full name stays on its own
+  page and in the title attribute). 90 characters, at a word boundary.
+  """
+  def shorten(nil), do: nil
+  def shorten(name) when byte_size(name) <= 90, do: name
+
+  def shorten(name) do
+    cut = String.slice(name, 0, 90)
+
+    case String.split(cut, ~r/\s+/) do
+      [_] -> cut <> "…"
+      words -> (words |> Enum.drop(-1) |> Enum.join(" ")) <> "…"
+    end
+  end
+
   defp group_thousands(whole) do
     whole
     |> String.reverse()

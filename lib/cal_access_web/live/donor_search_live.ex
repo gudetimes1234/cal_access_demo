@@ -14,7 +14,8 @@ defmodule CalAccessWeb.DonorSearchLive do
      |> assign(:query, "")
      |> assign(:result, nil)
      |> assign(:searching, false)
-     |> assign_home_lists()}
+     |> assign(:home, :loading)
+     |> start_home_lists()}
   end
 
   @impl true
@@ -47,6 +48,16 @@ defmodule CalAccessWeb.DonorSearchLive do
   end
 
   @impl true
+  def handle_async(:home, {:ok, home}, socket) do
+    {:noreply, assign(socket, :home, home)}
+  end
+
+  def handle_async(:home, {:exit, reason}, socket) do
+    require Logger
+    Logger.error("home lists failed: #{inspect(reason)}")
+    {:noreply, assign(socket, :home, nil)}
+  end
+
   def handle_async(:search, {:ok, result}, socket) do
     {:noreply, socket |> assign(:result, result) |> assign(:searching, false)}
   end
@@ -67,28 +78,34 @@ defmodule CalAccessWeb.DonorSearchLive do
   # A failed or timed-out query shows a message instead of crashing the
   # view. Logs its own wall-clock time -- how else would we know whether a
   # slow page was the query or everything around it?
-  defp assign_home_lists(socket) do
-    assign(socket, :home, %{
-      donors: Explore.top_donors(10),
-      committees: Explore.top_committees(10),
-      gifts: Explore.biggest_gifts(10),
-      measures: measures_for_home()
-    })
-  rescue
-    e ->
-      require Logger
-      Logger.error("home lists failed: #{Exception.message(e)}")
-      assign(socket, :home, nil)
+  # The lists are loaded after the first render, so a visitor on a freshly
+  # woken machine sees the page (and can type) while the file is still cold.
+  # The dead render shows "Loading…"; the connected one fills in.
+  defp start_home_lists(socket) do
+    if connected?(socket) do
+      start_async(socket, :home, fn ->
+        %{
+          fights: CalAccess.BallotMeasures.biggest_fights(5),
+          donors: Explore.top_donors(10),
+          committees: Explore.top_committees(10),
+          gifts: Explore.biggest_gifts(10),
+          measures: measures_for_home()
+        }
+      end)
+    else
+      socket
+    end
   end
 
   defp measures_for_home do
     CalAccess.BallotMeasures.grouped()
-    |> Enum.take(10)
+    |> Enum.take(12)
     |> Enum.map(fn g ->
       %{
-        anchor: "measure-" <> String.replace(g.key, ~r/[^A-Za-z0-9]/, "-"),
-        label: "Measure #{g.number} · #{g.place} · election #{g.election}",
-        committees: length(g.committees)
+        key: g.key,
+        label: if(g.kind == "prop", do: g.label, else: "#{g.label} · #{g.place}"),
+        official_title: g.official_title,
+        committees: g.committees_n
       }
     end)
   end
@@ -110,7 +127,11 @@ defmodule CalAccessWeb.DonorSearchLive do
     ~H"""
     <Layouts.app flash={@flash}>
       <div class="max-w-2xl mx-auto py-8 space-y-6">
-        <h1 class="text-2xl font-semibold">Donor search</h1>
+        <h1 class="text-2xl font-semibold">Who funds California politics?</h1>
+        <p class="text-sm opacity-70">
+          Every itemized gift to a California campaign committee, 2023-2024, from the state's own
+          filings. Search a donor, or start clicking below.
+        </p>
 
         <form phx-change="search" phx-submit="search" id="donor-search-form">
           <input
@@ -126,8 +147,16 @@ defmodule CalAccessWeb.DonorSearchLive do
           />
         </form>
 
+        <div
+          :if={@query == "" && @home == :loading}
+          class="text-sm opacity-70"
+          id="home-lists-loading"
+        >
+          Loading the lists…
+        </div>
         <.home_lists
-          :if={@query == "" && @home}
+          :if={@query == "" && is_map(@home)}
+          fights={@home.fights}
           donors={@home.donors}
           committees={@home.committees}
           gifts={@home.gifts}

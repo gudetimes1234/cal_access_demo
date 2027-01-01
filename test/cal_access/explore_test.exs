@@ -43,11 +43,23 @@ defmodule CalAccess.ExploreTest do
     assert totals == Enum.sort(totals, :desc)
   end
 
+  test "donor group keys fold capitals and spaces, nothing looser" do
+    id = Explore.donor_group_id("Antal", "Katalin", "Riverside", "None")
+    assert id == Explore.donor_group_id("ANTAL", "  katalin ", "RIVERSIDE", "none")
+    assert is_nil(Explore.donor_group_id("Antal", "Kat", "Riverside", "None"))
+    assert %{rows: [_ | _]} = Explore.donors(%{"city" => "  RIVERSIDE "})
+  end
+
   test "employers split placeholders from real employers" do
     %{rows: real, placeholders: ph} = Explore.employers(%{})
     assert Enum.any?(ph, &(&1.employer == "Retired"))
     assert Enum.any?(ph, &(&1.employer == "None"))
-    refute Enum.any?(real, &(&1.employer in ["Retired", "None", "N/A", "(blank)"]))
+    assert Enum.any?(ph, &(&1.employer == "Self Employed"))
+
+    refute Enum.any?(
+             real,
+             &(&1.employer in ["Retired", "None", "N/A", "(blank)", "Self Employed"])
+           )
   end
 
   test "surprise me only returns a committee that has gifts" do

@@ -92,9 +92,7 @@ defmodule CalAccess.Filers do
     rows_sql = """
     SELECT c.amount_cents, c.rcpt_date, c.ctrib_naml, c.ctrib_namf, c.filing_id, c.amend_id,
            c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period,
-           (SELECT g.id FROM donor_groups g
-             WHERE g.ctrib_naml IS c.ctrib_naml AND g.ctrib_namf IS c.ctrib_namf
-               AND g.ctrib_city IS c.ctrib_city AND g.ctrib_emp IS c.ctrib_emp) AS donor_group_id
+           (SELECT dm.donor_group_id FROM donor_group_members dm WHERE dm.contribution_id = c.id) AS donor_group_id
     FROM contributions c
     JOIN filings f ON f.filing_id = c.filing_id
     WHERE f.filer_id = ?

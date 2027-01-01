@@ -107,31 +107,34 @@ defmodule CalAccess.Search do
     # (never a flagged Form 496), so ranking and LIMIT happen on that same
     # sum -- never on the raw, possibly-flagged total, and never just on
     # the first 50 rows by name before the sums are known.
+    # Groups are donor_groups (name, city, employer compared after
+    # lower-casing, trimming and collapsing spaces; docs/rules.md "Explore
+    # lists"); display spelling is the group's most common one.
     sql = """
-    SELECT c.ctrib_naml, c.ctrib_namf, c.ctrib_city, c.ctrib_emp,
+    SELECT g.id, g.ctrib_naml, g.ctrib_namf, g.ctrib_city, g.ctrib_emp, g.spellings,
            sum(CASE WHEN c.unmatched_496_in_period = 0 AND c.possible_duplicate_496 = 0
                     THEN c.amount_cents ELSE 0 END) AS clean_cents
     #{from_sql}
+    JOIN donor_group_members dm ON dm.contribution_id = c.id
+    JOIN donor_groups g ON g.id = dm.donor_group_id
     #{where_sql}
-    GROUP BY 1, 2, 3, 4
-    ORDER BY clean_cents DESC,
-             lower(c.ctrib_naml) NULLS LAST, lower(c.ctrib_namf) NULLS LAST,
-             lower(c.ctrib_city) NULLS LAST, lower(c.ctrib_emp) NULLS LAST,
-             c.ctrib_naml, c.ctrib_namf, c.ctrib_city, c.ctrib_emp
+    GROUP BY g.id
+    ORDER BY clean_cents DESC, g.name_key, g.city_key, g.emp_key
     LIMIT #{@group_limit + 1}
     """
 
     %{rows: rows} = Repo.query!(sql, params, timeout: @query_timeout)
 
     groups =
-      Enum.map(rows, fn [naml, namf, city, emp, clean_cents] ->
+      Enum.map(rows, fn [id, naml, namf, city, emp, spellings, clean_cents] ->
         %{
+          group_id: id,
           naml: naml,
           namf: namf,
           city: city,
           employer: emp,
-          clean_total: cents_to_decimal(clean_cents),
-          group_id: CalAccess.Explore.donor_group_id(naml, namf, city, emp)
+          spellings: spellings,
+          clean_total: cents_to_decimal(clean_cents)
         }
       end)
 
@@ -145,11 +148,11 @@ defmodule CalAccess.Search do
   defp mark_ambiguous(groups) do
     pairs_per_name =
       groups
-      |> Enum.group_by(fn g -> {g.naml, g.namf} end, fn g -> {g.city, g.employer} end)
+      |> Enum.group_by(fn g -> name_key(g) end, fn g -> {g.city, g.employer} end)
       |> Map.new(fn {name, pairs} -> {name, Enum.uniq(pairs)} end)
 
     Enum.map(groups, fn g ->
-      ambiguous? = length(Map.fetch!(pairs_per_name, {g.naml, g.namf})) > 1
+      ambiguous? = length(Map.fetch!(pairs_per_name, name_key(g))) > 1
       Map.put(g, :ambiguous?, ambiguous?)
     end)
   end
@@ -167,32 +170,25 @@ defmodule CalAccess.Search do
     |> Map.put(:flagged_gifts, flagged)
   end
 
-  defp fetch_gifts(%{naml: naml, namf: namf, city: city, employer: emp}) do
-    # `col = ?` or `col IS NULL` per column so the
-    # (naml, namf, city, emp) index is usable.
-    {where, params} =
-      [
-        {"c.ctrib_naml", naml},
-        {"c.ctrib_namf", namf},
-        {"c.ctrib_city", city},
-        {"c.ctrib_emp", emp}
-      ]
-      |> Enum.reduce({[], []}, fn
-        {col, nil}, {clauses, params} -> {["#{col} IS NULL" | clauses], params}
-        {col, val}, {clauses, params} -> {["#{col} = ?" | clauses], params ++ [val]}
-      end)
+  defp name_key(g), do: {fold(g.naml), fold(g.namf)}
 
+  @doc "The grouping fold: lower-case, trim, collapse runs of spaces. Nothing looser."
+  def fold(nil), do: ""
+  def fold(s), do: s |> String.downcase() |> String.trim() |> String.replace(~r/\s+/, " ")
+
+  defp fetch_gifts(%{group_id: id}) do
     sql = """
     SELECT c.amount_cents, c.rcpt_date, f.filer_naml, f.filer_id, c.filing_id, c.amend_id,
            c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period
-    FROM contributions c
+    FROM donor_group_members dm
+    JOIN contributions c ON c.id = dm.contribution_id
     LEFT JOIN filings f ON f.filing_id = c.filing_id
-    WHERE #{where |> Enum.reverse() |> Enum.join(" AND ")}
+    WHERE dm.donor_group_id = ?
     ORDER BY c.rcpt_date, c.filing_id, c.amend_id, c.form_type, c.line_item
     LIMIT #{@gifts_per_group_limit}
     """
 
-    %{rows: rows} = Repo.query!(sql, params, timeout: @query_timeout)
+    %{rows: rows} = Repo.query!(sql, [id], timeout: @query_timeout)
 
     Enum.map(rows, fn [
                         cents,

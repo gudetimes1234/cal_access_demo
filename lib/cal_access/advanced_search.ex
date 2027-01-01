@@ -39,9 +39,7 @@ defmodule CalAccess.AdvancedSearch do
       SELECT c.amount_cents, c.rcpt_date, c.donor_name, c.ctrib_emp, c.ctrib_city, c.ctrib_st,
              c.recipient_naml, f.filer_id, c.filing_id, c.amend_id,
              c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period,
-             (SELECT g.id FROM donor_groups g
-               WHERE g.ctrib_naml IS c.ctrib_naml AND g.ctrib_namf IS c.ctrib_namf
-                 AND g.ctrib_city IS c.ctrib_city AND g.ctrib_emp IS c.ctrib_emp) AS donor_group_id
+             (SELECT dm.donor_group_id FROM donor_group_members dm WHERE dm.contribution_id = c.id) AS donor_group_id
       """
 
       # Text + amount only: rank through the covering (id, amount) index and

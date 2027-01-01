@@ -28,8 +28,8 @@ defmodule CalAccess.Explore do
                c.recipient_naml, f.filer_id, c.filing_id, c.amend_id, g.id
         FROM contributions c INDEXED BY contributions_amount_idx
         LEFT JOIN filings f ON f.filing_id = c.filing_id
-        LEFT JOIN donor_groups g ON g.ctrib_naml IS c.ctrib_naml AND g.ctrib_namf IS c.ctrib_namf
-                                AND g.ctrib_city IS c.ctrib_city AND g.ctrib_emp IS c.ctrib_emp
+        LEFT JOIN donor_group_members dm ON dm.contribution_id = c.id
+        LEFT JOIN donor_groups g ON g.id = dm.donor_group_id
         WHERE c.unmatched_496_in_period = 0 AND c.possible_duplicate_496 = 0
         ORDER BY c.amount_cents DESC, c.id
         LIMIT ?
@@ -67,8 +67,8 @@ defmodule CalAccess.Explore do
 
     {where, args} =
       [
-        {"g.ctrib_city = ? COLLATE NOCASE", blank_to_nil(params["city"])},
-        {"g.ctrib_emp = ? COLLATE NOCASE", blank_to_nil(params["employer"])},
+        {"g.city_key = ?", fold_param(params["city"])},
+        {"g.emp_key = ?", fold_param(params["employer"])},
         {"g.clean_cents > 0", true}
       ]
       |> where()
@@ -191,13 +191,14 @@ defmodule CalAccess.Explore do
   def donor_group(id) do
     %{rows: rows} =
       Repo.query!(
-        "SELECT id, donor_name, ctrib_naml, ctrib_namf, ctrib_city, ctrib_emp, entity_cd, clean_cents, gift_count, flagged_count, recipient_count FROM donor_groups WHERE id = ?",
+        "SELECT id, donor_name, ctrib_naml, ctrib_namf, ctrib_city, ctrib_emp, entity_cd, clean_cents, gift_count, flagged_count, recipient_count, spellings FROM donor_groups WHERE id = ?",
         [id]
       )
 
     case rows do
-      [[id, name, naml, namf, city, emp, entity, cents, n, fl, r]] ->
+      [[id, name, naml, namf, city, emp, entity, cents, n, fl, r, sp]] ->
         %{
+          spellings: sp,
           id: id,
           name: name,
           naml: naml,
@@ -220,8 +221,12 @@ defmodule CalAccess.Explore do
   def donor_group_id(naml, namf, city, emp) do
     %{rows: rows} =
       Repo.query!(
-        "SELECT id FROM donor_groups WHERE ctrib_naml IS ? AND ctrib_namf IS ? AND ctrib_city IS ? AND ctrib_emp IS ?",
-        [naml, namf, city, emp]
+        "SELECT id FROM donor_groups WHERE name_key = ? AND city_key = ? AND emp_key = ?",
+        [
+          CalAccess.Search.fold(naml) <> "|" <> CalAccess.Search.fold(namf),
+          CalAccess.Search.fold(city),
+          CalAccess.Search.fold(emp)
+        ]
       )
 
     case rows,
@@ -236,19 +241,20 @@ defmodule CalAccess.Explore do
   Flagged gifts are listed under each recipient with a label and are in no
   subtotal.
   """
-  def donor_gifts_by_recipient(%{naml: naml, namf: namf, city: city, employer: emp}) do
+  def donor_gifts_by_recipient(%{id: group_id}) do
     %{rows: rows} =
       Repo.query!(
         """
         SELECT f.filer_id, coalesce(c.recipient_naml, f.filer_naml, '(recipient not on file)'),
                c.amount_cents, c.rcpt_date, c.filing_id, c.amend_id,
                c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period
-        FROM contributions c INDEXED BY contributions_donor_group_idx
+        FROM donor_group_members dm
+        JOIN contributions c ON c.id = dm.contribution_id
         LEFT JOIN filings f ON f.filing_id = c.filing_id
-        WHERE c.ctrib_naml IS ? AND c.ctrib_namf IS ? AND c.ctrib_city IS ? AND c.ctrib_emp IS ?
+        WHERE dm.donor_group_id = ?
         ORDER BY c.amount_cents DESC, c.rcpt_date DESC
         """,
-        [naml, namf, city, emp]
+        [group_id]
       )
 
     rows
@@ -387,8 +393,14 @@ defmodule CalAccess.Explore do
     end
   end
 
-  defp blank_to_nil(nil), do: nil
-  defp blank_to_nil(s), do: if(String.trim(s) == "", do: nil, else: String.trim(s))
+  defp fold_param(nil), do: nil
+
+  defp fold_param(s) do
+    case CalAccess.Search.fold(s) do
+      "" -> nil
+      k -> k
+    end
+  end
 
   defp where(clauses) do
     clauses = Enum.reject(clauses, fn {_, v} -> is_nil(v) end)

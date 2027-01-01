@@ -1,8 +1,9 @@
 CREATE INDEX donor_groups_amount_idx ON donor_groups (clean_cents DESC, id);
 CREATE INDEX donor_groups_name_idx ON donor_groups (donor_name COLLATE NOCASE);
-CREATE INDEX donor_groups_key_idx ON donor_groups (ctrib_naml, ctrib_namf, ctrib_city, ctrib_emp);
-CREATE INDEX donor_groups_city_idx ON donor_groups (ctrib_city COLLATE NOCASE, clean_cents DESC);
-CREATE INDEX donor_groups_emp_idx ON donor_groups (ctrib_emp COLLATE NOCASE, clean_cents DESC);
+CREATE INDEX donor_groups_key_idx ON donor_groups (name_key, city_key, emp_key);
+CREATE INDEX donor_groups_city_idx ON donor_groups (city_key, clean_cents DESC);
+CREATE INDEX donor_groups_emp_idx ON donor_groups (emp_key, clean_cents DESC);
+CREATE INDEX donor_group_members_group_idx ON donor_group_members (donor_group_id);
 CREATE INDEX committee_totals_amount_idx ON committee_totals (clean_cents DESC);
 CREATE INDEX committee_totals_name_idx ON committee_totals (name COLLATE NOCASE);
 CREATE INDEX city_totals_amount_idx ON city_totals (clean_cents DESC);
