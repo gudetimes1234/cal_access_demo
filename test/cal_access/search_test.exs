@@ -54,4 +54,13 @@ defmodule CalAccess.SearchTest do
     # Betty and Frank are different names -> not ambiguous with each other
     refute Enum.any?(nelsons, & &1.ambiguous?)
   end
+
+  test "a gift dated outside its filing's period is kept and flagged, never corrected" do
+    assert {:ok, %{groups: groups}} = Search.search("diane dixon")
+    gifts = Enum.flat_map(groups, &(&1.clean_gifts ++ &1.flagged_gifts))
+    [gift] = Enum.filter(gifts, &(&1.filing_id == "2894784"))
+    assert gift.rcpt_date == "2022-02-05"
+    assert gift.date_may_be_typo
+    assert Decimal.equal?(gift.amount, Decimal.new("1500.00"))
+  end
 end

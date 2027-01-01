@@ -11,13 +11,14 @@ defmodule CalAccess.FilersTest do
     {:ok, c} = Filers.committee("1457476")
 
     assert c.name == "CASTILLO FOR ASSEMBLY 2024; LETICIA"
-    assert c.gifts.total_clean_count == 30
+    # 30 gifts on filing 2827541/1 + 1 on 2894784/0 (the date-rule fixture row)
+    assert c.gifts.total_clean_count == 31
     assert c.gifts.total_flagged_count == 0
-    # 29 Schedule A gifts ($4,303.67) + 1 Schedule C gift ($4,897.00)
-    assert Decimal.equal?(c.gifts.clean_total, Decimal.new("9200.67"))
+    # 29 Schedule A gifts ($4,303.67) + 1 Schedule C gift ($4,897.00) + $1,500.00 on 2894784
+    assert Decimal.equal?(c.gifts.clean_total, Decimal.new("10700.67"))
 
-    [f] = c.filings.rows
-    assert f.filing_id == "2827541" and f.amend_id == 1
+    [f] = Enum.filter(c.filings.rows, &(&1.filing_id == "2827541"))
+    assert f.amend_id == 1
     assert Decimal.equal?(f.smry.monetary.itemized, Decimal.new("4303.67"))
     assert Decimal.equal?(f.smry.monetary.unitemized, Decimal.new("1292.24"))
     assert Decimal.equal?(f.smry.monetary.total, Decimal.new("5595.91"))

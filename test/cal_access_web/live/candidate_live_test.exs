@@ -12,7 +12,7 @@ defmodule CalAccessWeb.CandidateLiveTest do
     assert has_element?(page, "#candidate-name", "LETICIA CASTILLO")
     assert has_element?(page, "#candidate-attrs", "ASSEMBLY")
     assert has_element?(page, "#candidate-committees a[href='/committees/1457476']")
-    assert has_element?(page, "#candidate-committees", "9,200.67")
+    assert has_element?(page, "#candidate-committees", "10,700.67")
   end
 
   test "a candidate with no committee says so, not a zero pretending to know", %{conn: conn} do

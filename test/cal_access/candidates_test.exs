@@ -25,7 +25,7 @@ defmodule CalAccess.CandidatesTest do
     assert committee.active == false
     assert committee.link_desc == "candidate controls this committee"
     # Same sum CalAccess.Filers.committee("1457476").gifts.clean_total returns.
-    assert Decimal.equal?(committee.gift_total, Decimal.new("9200.67"))
+    assert Decimal.equal?(committee.gift_total, Decimal.new("10700.67"))
   end
 
   test "a candidate with two committees lists both" do

@@ -59,3 +59,10 @@ INSERT INTO filing_totals (filing_id, amend_id, schedule, line_item, amount_cent
 -- "unmatched 496", shown separately, never summed.
 INSERT INTO contributions (filing_id, amend_id, line_item, tran_id, ctrib_naml, ctrib_namf, ctrib_city, ctrib_st, ctrib_emp, ctrib_occ, form_type, memo_code, tran_type, entity_cd, rcpt_date, amount_cents, unmatched_496_in_period, possible_duplicate_496, has_no_cover_page, donor_name)
   VALUES ('9000001', 0, '1', 'X1', 'Nelson', 'Frank', 'Corona', 'CA', 'Retired', 'Retired', 'F496P3', NULL, NULL, 'IND', '2024-02-15', 100000, 1, 0, 0, 'Frank Nelson');
+
+-- Filing 2894784 amend 0 (CASTILLO FOR ASSEMBLY 2024, filer 1457476): period
+-- 2024-01-21 to 2024-02-17, reported Schedule A Line 1 $7,000.00. One real row
+-- is dated 2022-02-05 -- kept under the filing-period rule, flagged as a
+-- possible typo (docs/rules.md "Gift dates").
+INSERT INTO filings (filing_id, amend_id, filer_id, filer_naml, form_type, rpt_date, from_date, thru_date, elect_date) VALUES ('2894784', 0, '1457476', 'CASTILLO FOR ASSEMBLY 2024; LETICIA', 'F460', '2024-02-22', '2024-01-21', '2024-02-17', '2024-03-05');
+INSERT INTO contributions (filing_id, amend_id, line_item, tran_id, ctrib_naml, ctrib_namf, ctrib_city, ctrib_st, ctrib_emp, ctrib_occ, form_type, memo_code, tran_type, entity_cd, rcpt_date, amount_cents, unmatched_496_in_period, possible_duplicate_496, has_no_cover_page, date_outside_period, donor_name) VALUES ('2894784', 0, '2', '3', 'Diane Dixon For Assembly 2024', NULL, 'Irvine', 'CA', NULL, NULL, 'A', NULL, NULL, 'RCP', '2022-02-05', 150000, 0, 0, 0, 1, 'Diane Dixon For Assembly 2024');
