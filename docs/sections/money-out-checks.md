@@ -62,7 +62,7 @@ does.
    `https://cal-access.sos.ca.gov/PDFGen/pdfgen.prg?filingid=2883627&amendid=0`
    - Schedule D Summary, Line 1: **$4,126,430.08** (the filing's own
      reported total, including rows it marked `MEMO_CODE='X'`).
-   - Ours (`contributions_made` sum for this filing): **$2,500.00** (we
+   - Ours (`contributions_made` sum for this filing): **$250,000.00** (we
      exclude the `'X'`-marked rows, consistent with Schedule E's
      convention -- see docs/rules.md for why this one doesn't match and
      isn't expected to).
