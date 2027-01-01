@@ -25,11 +25,23 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/cal_access"
 import topbar from "../vendor/topbar"
 
+// On a cold machine the page arrives seconds before the LiveView socket
+// connects. Anything typed into a search box in that gap never fires a
+// phx-change, so the page sat on the home lists with "frank" in the box.
+// When the view mounts, send whatever is already in the box.
+const SearchOnConnect = {
+  mounted() {
+    if (this.el.value && this.el.value.trim() !== "") {
+      this.pushEvent("search", {q: this.el.value})
+    }
+  },
+}
+
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks},
+  hooks: {...colocatedHooks, SearchOnConnect},
 })
 
 // Show progress bar on live navigation and form submits

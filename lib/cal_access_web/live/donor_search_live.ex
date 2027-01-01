@@ -120,6 +120,7 @@ defmodule CalAccessWeb.DonorSearchLive do
             value={@query}
             placeholder="Search donor name (e.g. frank nelson)"
             autocomplete="off"
+            phx-hook="SearchOnConnect"
             phx-debounce="300"
             class="input input-bordered w-full"
           />

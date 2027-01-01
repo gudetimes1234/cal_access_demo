@@ -71,6 +71,7 @@ defmodule CalAccessWeb.CandidateSearchLive do
             value={@query}
             placeholder="Search candidate name (e.g. castillo)"
             autocomplete="off"
+            phx-hook="SearchOnConnect"
             phx-debounce="300"
             class="input input-bordered w-full"
           />
