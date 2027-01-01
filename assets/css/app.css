@@ -103,3 +103,29 @@
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
 /* This file is for your main application CSS */
+
+/* Browse tables on phones: every column stays visible, stacked as label +
+   value per row, so nothing runs off the side and nothing is hidden. */
+@media (max-width: 640px) {
+  table.table-stack thead { display: none; }
+  table.table-stack tbody tr {
+    display: block;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--color-base-300, #ddd);
+  }
+  table.table-stack tbody td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.1rem 0;
+    text-align: right;
+    border: 0;
+  }
+  table.table-stack tbody td::before {
+    content: attr(data-label);
+    opacity: 0.7;
+    text-align: left;
+    flex-shrink: 0;
+  }
+  table.table-stack tbody td[data-label=""]::before { content: none; }
+}

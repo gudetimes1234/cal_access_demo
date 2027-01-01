@@ -137,7 +137,7 @@ defmodule CalAccessWeb.BrowseLive do
           </div>
 
           <div class="overflow-x-auto">
-            <table class="table table-sm" id="browse-table">
+            <table class="table table-sm table-stack" id="browse-table">
               <thead>
                 <tr><.headers kind={@kind} party={assigns[:party]} /></tr>
               </thead>
@@ -241,62 +241,72 @@ defmodule CalAccessWeb.BrowseLive do
 
   defp row(%{kind: :donors} = assigns) do
     ~H"""
-    <td>{@i}</td>
-    <td><.link navigate={~p"/donors/#{@row.id}"} class="link">{@row.name}</.link></td>
-    <td>
+    <td data-label="#">{@i}</td>
+    <td data-label="Donor">
+      <.link navigate={~p"/donors/#{@row.id}"} class="link">{@row.name}</.link>
+    </td>
+    <td data-label="City">
       <.link :if={@row.city} navigate={~p"/donors?city=#{@row.city}"} class="link">{@row.city}</.link>
     </td>
-    <td>
+    <td data-label="Employer">
       <.link :if={@row.employer} navigate={~p"/donors?employer=#{@row.employer}"} class="link">{@row.employer}</.link>
     </td>
-    <td class="text-right">{money(@row.total)}</td>
-    <td class="text-right">{@row.gifts}</td>
+    <td data-label="Total" class="text-right">{money(@row.total)}</td>
+    <td data-label="Gifts" class="text-right">{@row.gifts}</td>
     """
   end
 
   defp row(%{kind: :committees} = assigns) do
     ~H"""
-    <td>{@i}</td>
-    <td><.link navigate={~p"/committees/#{@row.filer_id}"} class="link">{@row.name}</.link></td>
-    <td class="text-right">{money(@row.total)}</td>
-    <td class="text-right">{@row.gifts}</td>
-    <td class="text-right">{@row.donors}</td>
+    <td data-label="#">{@i}</td>
+    <td data-label="Committee">
+      <.link navigate={~p"/committees/#{@row.filer_id}"} class="link">{@row.name}</.link>
+    </td>
+    <td data-label="Received" class="text-right">{money(@row.total)}</td>
+    <td data-label="Gifts" class="text-right">{@row.gifts}</td>
+    <td data-label="Donors" class="text-right">{@row.donors}</td>
     """
   end
 
   defp row(%{kind: :cities} = assigns) do
     ~H"""
-    <td>{@i}</td>
-    <td><.link navigate={~p"/donors?city=#{@row.city}"} class="link">{@row.city}</.link></td>
-    <td>{@row.state}</td>
-    <td class="text-right">{money(@row.total)}</td>
-    <td class="text-right">{@row.donors}</td>
+    <td data-label="#">{@i}</td>
+    <td data-label="City">
+      <.link navigate={~p"/donors?city=#{@row.city}"} class="link">{@row.city}</.link>
+    </td>
+    <td data-label="State">{@row.state}</td>
+    <td data-label="Total" class="text-right">{money(@row.total)}</td>
+    <td data-label="Donors" class="text-right">{@row.donors}</td>
     """
   end
 
   defp row(%{kind: :employers} = assigns) do
     ~H"""
-    <td>{@i}</td>
-    <td>
+    <td data-label="#">{@i}</td>
+    <td data-label="Employer">
       <.link navigate={~p"/donors?employer=#{@row.employer}"} class="link">{@row.employer}</.link>
     </td>
-    <td class="text-right">{money(@row.total)}</td>
-    <td class="text-right">{@row.donors}</td>
+    <td data-label="Total" class="text-right">{money(@row.total)}</td>
+    <td data-label="Donors" class="text-right">{@row.donors}</td>
     """
   end
 
   defp row(%{kind: :parties, party: nil} = assigns) do
     ~H"""
-    <td><.link patch={~p"/parties?party=#{@row.party}"} class="link">{@row.party}</.link></td>
-    <td class="text-right">{@row.candidates}</td>
+    <td data-label="Party">
+      <.link patch={~p"/parties?party=#{@row.party}"} class="link">{@row.party}</.link>
+    </td>
+    <td data-label="Candidates" class="text-right">{@row.candidates}</td>
     """
   end
 
   defp row(%{kind: :parties} = assigns) do
     ~H"""
-    <td><.link navigate={~p"/candidates/#{@row.filer_id}"} class="link">{@row.name}</.link></td>
-    <td>{@row.office}</td>
-    <td>{@row.district}</td>
+    <td data-label="Candidate">
+      <.link navigate={~p"/candidates/#{@row.filer_id}"} class="link">{@row.name}</.link>
+    </td>
+    <td data-label="Office">{@row.office}</td>
+    <td data-label="District">{@row.district}</td>
     """
   end
 end
