@@ -42,11 +42,13 @@ defmodule CalAccessWeb.LateFilingsLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-3xl mx-auto py-8 space-y-6" id="late-filings-page">
+    <Layouts.app flash={@flash} nav={:late} full_width>
+      <main style="padding:28px 40px 56px;max-width:980px" id="late-filings-page">
         <div>
-          <h1 class="text-2xl font-semibold">Late filings</h1>
-          <div class="text-sm opacity-70">
+          <h1 style="margin:0 0 6px;font-size:30px;font-weight:800;color:var(--ca-navy)">
+            Late filings
+          </h1>
+          <div style="color:var(--ca-muted)">
             24-hour / late reports, 2023-2024 cycle, newest first. Not yet checked against
             official filings. These overlap by design with the committee's regular gift totals
             (a late contribution is typically disclosed again on the regular Form 460 once it
@@ -87,7 +89,7 @@ defmodule CalAccessWeb.LateFilingsLive do
         <%= if !@failed do %>
           {render_tab(assigns)}
         <% end %>
-      </div>
+      </main>
     </Layouts.app>
     """
   end

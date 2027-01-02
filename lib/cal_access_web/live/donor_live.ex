@@ -27,10 +27,10 @@ defmodule CalAccessWeb.DonorLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-3xl mx-auto py-8 space-y-6" id="donor-page">
+    <Layouts.app flash={@flash} nav={:donors} full_width>
+      <main style="padding:28px 40px 56px;max-width:860px" id="donor-page">
         <div :if={@error == :not_found} id="donor-not-found">
-          <h1 class="text-2xl font-semibold">No donor found</h1>
+          <h1 style="font-size:26px;font-weight:800;color:var(--ca-navy)">No donor found</h1>
           <p class="text-sm opacity-70">
             Nothing is loaded under this id.
             <.link navigate={~p"/donors"} class="link">Browse donors</.link>
@@ -92,7 +92,7 @@ defmodule CalAccessWeb.DonorLive do
             </div>
           </div>
         <% end %>
-      </div>
+      </main>
     </Layouts.app>
     """
   end

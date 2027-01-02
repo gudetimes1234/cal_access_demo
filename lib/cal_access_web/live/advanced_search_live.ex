@@ -54,11 +54,13 @@ defmodule CalAccessWeb.AdvancedSearchLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-3xl mx-auto py-8 space-y-6" id="advanced-search-page">
+    <Layouts.app flash={@flash} nav={:search} full_width>
+      <main style="padding:28px 40px 56px;max-width:860px" id="advanced-search-page">
         <div>
-          <h1 class="text-2xl font-semibold">Advanced search</h1>
-          <div class="text-sm opacity-70">
+          <h1 style="margin:0 0 6px;font-size:30px;font-weight:800;color:var(--ca-navy)">
+            Advanced search
+          </h1>
+          <div style="color:var(--ca-muted)">
             Itemized gifts, 2023-2024 cycle, same rows and rules as donor search. Shows the 50 largest
             matches. Donor, employer and recipient match part of a name (3 characters or more);
             city is the whole city name. Not yet checked against official filings.
@@ -192,7 +194,7 @@ defmodule CalAccessWeb.AdvancedSearchLive do
             </li>
           </ul>
         </div>
-      </div>
+      </main>
     </Layouts.app>
     """
   end

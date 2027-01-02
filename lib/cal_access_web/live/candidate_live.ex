@@ -45,9 +45,9 @@ defmodule CalAccessWeb.CandidateLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-3xl mx-auto py-8 space-y-6" id="candidate-page">
-        <div :if={@result == {:error, :not_found}} class="text-sm opacity-70">
+    <Layouts.app flash={@flash} nav={:candidates} full_width>
+      <main style="padding:28px 40px 56px;max-width:860px" id="candidate-page">
+        <div :if={@result == {:error, :not_found}} style="color:var(--ca-muted)">
           No candidate found for filer {@filer_id}
         </div>
 
@@ -63,7 +63,7 @@ defmodule CalAccessWeb.CandidateLive do
         <div :if={match?({:ok, _}, @result)}>
           {render_candidate(assigns)}
         </div>
-      </div>
+      </main>
     </Layouts.app>
     """
   end

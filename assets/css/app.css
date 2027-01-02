@@ -246,6 +246,8 @@
   cursor: pointer;
 }
 
+/* The phone "Menu" button is a native <summary> -- list-style kills its
+   default disclosure triangle, since it already draws its own icon. */
 .ca-menu-toggle {
   display: none;
   align-items: center;
@@ -259,7 +261,10 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+  list-style: none;
 }
+.ca-menu-toggle::-webkit-details-marker { display: none; }
+.ca-menu-toggle:focus-visible { outline: 3px solid var(--ca-gold); outline-offset: 2px; }
 
 .ca-body {
   display: flex;
@@ -312,19 +317,19 @@
 .ca-footer a { color: #fff; }
 .ca-footer p { margin: 0; }
 
-/* Phone nav: a <details> disclosure standing in for the menu button/drawer
-   in the mockup -- no JS needed, same items, same order. */
+/* Two separate <nav> elements, never one hidden copy standing in for the
+   other: a plain always-visible one for desktop, and a <details> disclosure
+   for phones. Each breakpoint shows exactly one, so there's exactly one
+   "Donors" link in the accessibility tree at a time. Native <details>
+   already hides its own content until opened -- no extra CSS needed for
+   that part. */
+.ca-nav-desktop { display: block; }
+.ca-nav-mobile { display: none; }
+
 @media (max-width: 860px) {
+  .ca-nav-desktop { display: none; }
+  .ca-nav-mobile { display: block; flex: 1 0 100%; }
   .ca-menu-toggle { display: flex; }
-  .ca-nav-desktop-label { display: none; }
-  details.ca-nav-mobile { flex: 1 0 100%; }
-  details.ca-nav-mobile > summary { display: none; }
-  details.ca-nav-mobile[open] .ca-nav { flex: 1 0 100%; }
-  details.ca-nav-mobile:not([open]) .ca-nav { display: none; }
-}
-@media (min-width: 861px) {
-  .ca-menu-toggle { display: none; }
-  details.ca-nav-mobile .ca-nav { display: block !important; }
 }
 
 /* Hero (home page) */
@@ -487,4 +492,22 @@ table.ca-data-table .ca-amount { text-align: right; }
   .ca-row-details dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
   .ca-row-details dt { color: var(--ca-muted); }
   .ca-row-details dd { margin: 0; }
+}
+
+/* Disconnect banner: the site's own navy/gold, not daisyUI's alert-error
+   red -- a brief reconnect is routine, not an error. Stays invisible for
+   ~5s after LiveView removes [hidden], so a reconnect that clears fast
+   never flashes the box at all. */
+.ca-calm-flash {
+  background: var(--ca-navy) !important;
+  color: #fff !important;
+  border: 1px solid var(--ca-gold);
+}
+.ca-calm-flash .opacity-40 { opacity: 0.7; }
+#client-error {
+  opacity: 0;
+  animation: ca-flash-delay 0.01s 5s forwards;
+}
+@keyframes ca-flash-delay {
+  to { opacity: 1; }
 }

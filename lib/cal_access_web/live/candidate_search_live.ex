@@ -58,10 +58,12 @@ defmodule CalAccessWeb.CandidateSearchLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-2xl mx-auto py-8 space-y-6">
-        <h1 class="text-2xl font-semibold">Candidate search</h1>
-        <div class="text-sm opacity-70">not yet checked against official filings</div>
+    <Layouts.app flash={@flash} nav={:candidates} full_width>
+      <main style="padding:28px 40px 56px;max-width:860px">
+        <h1 style="margin:0 0 6px;font-size:30px;font-weight:800;color:var(--ca-navy)">
+          Candidate search
+        </h1>
+        <div style="color:var(--ca-muted);margin-bottom:20px">not yet checked against official filings</div>
 
         <form phx-change="search" phx-submit="search" id="candidate-search-form">
           <input
@@ -146,7 +148,7 @@ defmodule CalAccessWeb.CandidateSearchLive do
         <div :if={match?({:ok, %{truncated: true}}, @result)} class="text-sm opacity-70">
           More than 50 matches — showing the 50 largest
         </div>
-      </div>
+      </main>
     </Layouts.app>
     """
   end

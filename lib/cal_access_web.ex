@@ -87,7 +87,7 @@ defmodule CalAccessWeb do
       # Core UI components
       import CalAccessWeb.CoreComponents
       # Money formatting shared by every template
-      import CalAccessWeb.Format, only: [money: 1]
+      import CalAccessWeb.Format, only: [money: 1, short_date: 1, clean_join: 1]
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

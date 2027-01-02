@@ -4,7 +4,7 @@ defmodule CalAccessWeb.DonorSearchLive do
   alias CalAccess.Search
   alias CalAccess.Explore
   import CalAccessWeb.HomeLists
-  import CalAccessWeb.Format, only: [money: 1, count: 1]
+  import CalAccessWeb.Format, only: [money: 1, count: 1, short_date: 1]
 
   @min_query_length 3
 
@@ -140,7 +140,7 @@ defmodule CalAccessWeb.DonorSearchLive do
     assigns =
       assigns
       |> assign(:stats, CalAccess.Meta.home_stats())
-      |> assign(:data_as_of_nice, format_date_as_of(CalAccess.Meta.data_as_of()))
+      |> assign(:data_as_of_nice, short_date(CalAccess.Meta.data_as_of()))
 
     ~H"""
     <Layouts.app flash={@flash} nav={:home} full_width>
@@ -171,6 +171,39 @@ defmodule CalAccessWeb.DonorSearchLive do
             <.link href={~p"/surprise"}>Surprise me</.link>
           </div>
         </div>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1192 220"
+          preserveAspectRatio="xMidYMax slice"
+          style="position:absolute;left:0;right:0;bottom:0;width:100%;height:220px"
+        >
+          <path
+            d="M520 150 L610 104 L652 122 L742 58 L790 92 L842 66 L918 118 L978 84 L1046 126 L1110 96 L1192 138 V220 H380 Z"
+            fill="#234B73"
+          />
+          <path
+            d="M742 58 L766 75 L750 84 L732 78 L716 88 L712 79 Z M842 66 L862 80 L846 86 L826 76 Z M978 84 L996 95 L980 101 L962 93 Z"
+            fill="#DCE6EF"
+          />
+          <path
+            d="M0 176 C120 140 230 158 340 168 C470 180 560 134 700 138 C860 142 960 172 1192 142 V220 H0 Z"
+            fill="#3A6B8F"
+          />
+          <path
+            d="M0 196 C160 168 300 184 440 190 C620 198 760 158 920 164 C1040 168 1120 182 1192 174 V220 H0 Z"
+            fill="#F0B323"
+          />
+          <path
+            d="M0 210 C200 192 380 206 560 208 C760 210 900 186 1192 196 V220 H0 Z"
+            fill="#C98A14"
+          />
+          <g fill="#2B4A2F">
+            <ellipse cx="846" cy="160" rx="17" ry="11" /><rect x="844" y="164" width="4" height="12" />
+            <ellipse cx="884" cy="159" rx="11" ry="8" /><rect x="882" y="162" width="3" height="9" />
+            <ellipse cx="1078" cy="168" rx="20" ry="12" /><rect x="1076" y="172" width="4" height="13" />
+            <ellipse cx="150" cy="180" rx="15" ry="9" /><rect x="148" y="183" width="4" height="11" />
+          </g>
+        </svg>
       </section>
 
       <dl class="ca-stats">
@@ -308,17 +341,6 @@ defmodule CalAccessWeb.DonorSearchLive do
       <div style="height:24px"></div>
     </Layouts.app>
     """
-  end
-
-  @months ~w(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec)
-
-  defp format_date_as_of(nil), do: nil
-
-  defp format_date_as_of(iso) do
-    case Date.from_iso8601(iso) do
-      {:ok, d} -> "#{Enum.at(@months, d.month - 1)} #{d.day}, #{d.year}"
-      _ -> iso
-    end
   end
 
   defp recipient(assigns) do

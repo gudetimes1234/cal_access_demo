@@ -1,4 +1,4 @@
-<Layouts.app flash={@flash}>
+<Layouts.app flash={@flash} nav={:status}>
   <div class="max-w-3xl mx-auto py-8 space-y-6" id="parity-status">
     <div>
       <.link navigate={~p"/"} class="link text-sm">&larr; back to donor search</.link>
@@ -12,6 +12,18 @@
           target="_blank"
           rel="noopener"
         >docs/parity.md</a>.
+      </p>
+      <p class="text-sm opacity-70 mt-2">
+        The home page's gift count (1,147,287) leaves out 304 gifts that are loaded but flagged
+        as a possible duplicate or unmatched Form 496 independent expenditure. Those flagged
+        gifts bring the raw row count to 1,147,591. Every total on the site — home, donor,
+        committee and search — always uses the 1,147,287 clean figure; the flagged rows are
+        visible on a donor or committee page, labeled "Flagged — not counted", never folded into
+        a sum.
+      </p>
+      <p class="text-sm opacity-70 mt-1">
+        Known gap: no gift row carries the contributor's own committee ID, so that column always
+        shows a dash (see "Committee page — contributor's own committee ID" below).
       </p>
     </div>
 

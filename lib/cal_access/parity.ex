@@ -21,6 +21,12 @@ defmodule CalAccess.Parity do
           ),
           row("Committee page — contributions received, itemized", "same as above", :built, nil),
           row(
+            "Committee page — contributor's own committee ID (link-through)",
+            "no RCPT_CD field reliably carries it",
+            :not_built,
+            "shown as a dash on every gift row until a reliable source is found"
+          ),
+          row(
             "Committee page — reported totals (Schedule A/C, lines 1-3)",
             "SMRY_CD",
             :built,

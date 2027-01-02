@@ -60,6 +60,39 @@ defmodule CalAccessWeb.Format do
     end
   end
 
+  @months ~w(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec)
+
+  @doc """
+  Formats an ISO date string as `"Dec 31, 2024"`. Passed through unchanged
+  if it isn't a valid date (never raises on a typo date kept for display).
+
+      iex> CalAccessWeb.Format.short_date("2024-12-31")
+      "Dec 31, 2024"
+      iex> CalAccessWeb.Format.short_date(nil)
+      nil
+  """
+  def short_date(nil), do: nil
+
+  def short_date(iso) do
+    case Date.from_iso8601(iso) do
+      {:ok, d} -> "#{Enum.at(@months, d.month - 1)} #{d.day}, #{d.year}"
+      _ -> iso
+    end
+  end
+
+  @doc """
+  Joins a list of values for display, dropping blanks and exact repeats
+  (so `["Retired", "Retired"]` shows once, not "Retired, Retired").
+
+      iex> CalAccessWeb.Format.clean_join(["Retired", "Retired"])
+      "Retired"
+      iex> CalAccessWeb.Format.clean_join([nil, "Teacher"])
+      "Teacher"
+  """
+  def clean_join(values) do
+    values |> Enum.filter(& &1) |> Enum.uniq() |> Enum.join(", ")
+  end
+
   defp group_thousands(whole) do
     whole
     |> String.reverse()

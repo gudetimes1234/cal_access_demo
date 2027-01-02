@@ -54,22 +54,22 @@ defmodule CalAccessWeb.BallotMeasuresLive do
   @impl true
   def render(%{live_action: :show} = assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-5xl mx-auto py-8 space-y-6" id="measure-page">
+    <Layouts.app flash={@flash} nav={:measures} full_width>
+      <main style="padding:28px 40px 56px;max-width:980px" id="measure-page">
         <div :if={@failed} class="text-sm" id="measure-error">This page did not load. Try again.</div>
         <div :if={!@failed && is_nil(@measure)} id="measure-not-found">
-          <h1 class="text-2xl font-semibold">No measure found</h1>
-          <p class="text-sm opacity-70">
-            <.link navigate={~p"/measures"} class="link">All measures</.link>
+          <h1 style="font-size:26px;font-weight:800;color:var(--ca-navy)">No measure found</h1>
+          <p style="color:var(--ca-muted)">
+            <.link navigate={~p"/measures"}>All measures</.link>
           </p>
         </div>
 
         <%= if @measure do %>
           <div>
-            <div class="text-sm opacity-70">
-              <.link navigate={~p"/measures"} class="link">Measures</.link>
-            </div>
-            <h1 class="text-2xl font-semibold">
+            <p class="ca-breadcrumb">
+              <.link navigate={~p"/"}>Home</.link> / <.link navigate={~p"/measures"}>Measures</.link>
+            </p>
+            <h1 style="margin:0;font-size:30px;font-weight:800;color:var(--ca-navy)">
               {@measure.label}<span :if={@measure.kind != "prop"}> · {@measure.place}</span>
             </h1>
             <p :if={@measure.official_title} class="text-lg" id="measure-title">
@@ -107,18 +107,20 @@ defmodule CalAccessWeb.BallotMeasuresLive do
             />
           </div>
         <% end %>
-      </div>
+      </main>
     </Layouts.app>
     """
   end
 
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-3xl mx-auto py-8 space-y-8" id="ballot-measures-page">
+    <Layouts.app flash={@flash} nav={:measures} full_width>
+      <main style="padding:28px 40px 56px;max-width:980px" id="ballot-measures-page">
         <div>
-          <h1 class="text-2xl font-semibold">Ballot measures</h1>
-          <p class="text-sm opacity-70">
+          <h1 style="margin:0 0 6px;font-size:30px;font-weight:800;color:var(--ca-navy)">
+            Ballot measures
+          </h1>
+          <p style="color:var(--ca-muted)">
             Statewide propositions carry the Secretary of State's official title. Committees are linked from
             their own cover pages, or from their own name when it says which side they are on. No measure or
             side is ever added up. Not yet checked against official filings.
@@ -192,7 +194,7 @@ defmodule CalAccessWeb.BallotMeasuresLive do
             </li>
           </ul>
         </section>
-      </div>
+      </main>
     </Layouts.app>
     """
   end

@@ -96,10 +96,12 @@ defmodule CalAccessWeb.BrowseLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-3xl mx-auto py-8 space-y-6" id={"browse-#{@kind}"}>
-        <h1 class="text-2xl font-semibold">{title(@kind)}</h1>
-        <p class="text-sm opacity-70">
+    <Layouts.app flash={@flash} nav={nav_for_kind(@kind)} full_width>
+      <main style="padding:28px 40px 56px;max-width:980px" id={"browse-#{@kind}"}>
+        <h1 style="margin:0 0 6px;font-size:30px;font-weight:800;color:var(--ca-navy)">
+          {title(@kind)}
+        </h1>
+        <p style="color:var(--ca-muted)">
           Itemized gifts we loaded, 2023-2024. Clean gifts only; flagged Form 496 gifts are in no total.
           Money passed between committees can be counted more than once.
           <span :if={@kind == :donors}>
@@ -192,10 +194,14 @@ defmodule CalAccessWeb.BrowseLive do
             >Next</.link>
           </div>
         <% end %>
-      </div>
+      </main>
     </Layouts.app>
     """
   end
+
+  defp nav_for_kind(:donors), do: :donors
+  defp nav_for_kind(:committees), do: :committees
+  defp nav_for_kind(_), do: nil
 
   defp headers(%{kind: :donors} = assigns) do
     ~H"""

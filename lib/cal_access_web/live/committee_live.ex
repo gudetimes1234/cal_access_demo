@@ -212,7 +212,6 @@ defmodule CalAccessWeb.CommitteeLive do
         <div style="flex:0 0 auto">
           <p style="margin:0 0 8px;font-weight:700">Election cycle</p>
           <div class="ca-pills">
-            <button type="button" aria-pressed="false" disabled title="Not loaded yet">2025 to 2026</button>
             <button type="button" aria-pressed="true">2023 to 2024</button>
           </div>
         </div>
@@ -358,7 +357,6 @@ defmodule CalAccessWeb.CommitteeLive do
               <th style="width:26%">Contributor</th>
               <th class="ca-extra-cols">Type</th>
               <th class="ca-extra-cols">City, state</th>
-              <th class="ca-extra-cols">Committee ID</th>
               <th class="ca-extra-cols">Employer, occupation</th>
               <th class="ca-amount">Amount</th>
               <th>Gift date</th>
@@ -405,35 +403,27 @@ defmodule CalAccessWeb.CommitteeLive do
         <span :if={@flagged} style="color:var(--ca-muted)">({@gift.flag_label})</span>
       </td>
       <td class="ca-extra-cols">{@gift.type_label}</td>
-      <td class="ca-extra-cols">{Enum.filter([@gift.city, @gift.state], & &1) |> Enum.join(", ")}</td>
-      <td class="ca-extra-cols">{@gift.contributor_cmte_id || "—"}</td>
-      <td class="ca-extra-cols">
-        {Enum.filter([@gift.employer, @gift.occupation], & &1) |> Enum.join(", ")}
-      </td>
+      <td class="ca-extra-cols">{clean_join([@gift.city, @gift.state])}</td>
+      <td class="ca-extra-cols">{clean_join([@gift.employer, @gift.occupation])}</td>
       <td class="ca-amount">{money(@gift.amount)}</td>
-      <td>
-        {@gift.rcpt_date}
+      <td style="white-space:nowrap">
+        {short_date(@gift.rcpt_date)}
         <span
           :if={@gift.date_may_be_typo}
           title="This date falls outside the filing's own reporting period. Shown as filed."
         >*</span>
       </td>
-      <td class="ca-extra-cols">{@gift.filed_date}</td>
+      <td class="ca-extra-cols" style="white-space:nowrap">{short_date(@gift.filed_date)}</td>
       <td class="ca-extra-cols">{@gift.tran_id}</td>
       <td><.link href={@gift.pdf_url} target="_blank">See PDF</.link></td>
     </tr>
     <tr class="ca-row-details">
-      <td colspan="10">
+      <td colspan="9">
         <dl>
           <dt>Type</dt><dd>{@gift.type_label}</dd>
-          <dt>City, state</dt><dd>
-            {Enum.filter([@gift.city, @gift.state], & &1) |> Enum.join(", ")}
-          </dd>
-          <dt>Committee ID</dt><dd>{@gift.contributor_cmte_id || "—"}</dd>
-          <dt>Employer, occupation</dt><dd>
-            {Enum.filter([@gift.employer, @gift.occupation], & &1) |> Enum.join(", ")}
-          </dd>
-          <dt>Filed date</dt><dd>{@gift.filed_date}</dd>
+          <dt>City, state</dt><dd>{clean_join([@gift.city, @gift.state])}</dd>
+          <dt>Employer, occupation</dt><dd>{clean_join([@gift.employer, @gift.occupation])}</dd>
+          <dt>Filed date</dt><dd>{short_date(@gift.filed_date)}</dd>
           <dt>Transaction #</dt><dd>{@gift.tran_id}</dd>
         </dl>
       </td>

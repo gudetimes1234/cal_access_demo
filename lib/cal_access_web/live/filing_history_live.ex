@@ -37,27 +37,27 @@ defmodule CalAccessWeb.FilingHistoryLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-4xl mx-auto py-8 space-y-6" id="filing-history-page">
+    <Layouts.app flash={@flash} full_width>
+      <main style="padding:28px 40px 56px;max-width:980px" id="filing-history-page">
         <div :if={@failed} class="alert alert-warning text-sm" id="filing-history-error">
           This page did not load. Reload to try again.
-          <.link navigate={~p"/"} class="link">Back to donor search</.link>
+          <.link navigate={~p"/"}>Back to donor search</.link>
         </div>
         <div :if={!@failed}>
-          <.link navigate={~p"/committees/#{@filer_id}"} class="link text-sm">
+          <.link navigate={~p"/committees/#{@filer_id}"} style="font-size:14px">
             &larr; back to committee page
           </.link>
-          <h1 class="text-2xl font-semibold mt-1" id="filing-history-name">
+          <h1 style="margin:4px 0 6px;font-size:28px;font-weight:800;color:var(--ca-navy)" id="filing-history-name">
             {@name || "Filer #{@filer_id}"}
           </h1>
-          <div class="text-sm opacity-70">
+          <div style="color:var(--ca-muted);margin-bottom:20px">
             Filings since 2015 ({@result.total_count}); older ones on
             cal-access.sos.ca.gov — not yet checked against official filings
           </div>
         </div>
 
         <.filing_list :if={!@failed} rows={@result.rows} paging={@result} />
-      </div>
+      </main>
     </Layouts.app>
     """
   end

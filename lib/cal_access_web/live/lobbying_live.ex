@@ -28,14 +28,26 @@ defmodule CalAccessWeb.LobbyingLive do
   defp load(socket, action, params) when action in [:firms, :employers] do
     kind = if action == :firms, do: "firm", else: "employer"
     page = max(String.to_integer(params["page"] || "1"), 1)
-    assign(socket, kind: kind, list: Lobbying.filers(kind, page: page), failed: false)
+
+    assign(socket,
+      kind: kind,
+      list: Lobbying.filers(kind, page: page),
+      match_rate: Lobbying.summary().match_rate,
+      failed: false
+    )
   rescue
     e -> fail(socket, e)
   end
 
   defp load(socket, action, %{"id" => id}) when action in [:firm, :employer] do
     kind = Atom.to_string(action)
-    assign(socket, kind: kind, filer: Lobbying.filer(kind, id), failed: false)
+
+    assign(socket,
+      kind: kind,
+      filer: Lobbying.filer(kind, id),
+      match_rate: Lobbying.summary().match_rate,
+      failed: false
+    )
   rescue
     e -> fail(socket, e)
   end
@@ -51,23 +63,36 @@ defmodule CalAccessWeb.LobbyingLive do
       employers: [],
       list: nil,
       filer: nil,
-      kind: nil
+      kind: nil,
+      match_rate: nil
     )
+  end
+
+  attr :match_rate, :any, default: nil
+
+  defp mismatch_note(assigns) do
+    ~H"""
+    <p style="color:var(--ca-muted);font-size:15px;margin:0 0 20px" id="lobbying-mismatch-note">
+      Firms and employers often report different amounts for the same payment.
+      <span :if={@match_rate}>Across every employer-firm quarter, only {@match_rate}% match to the cent.</span>
+    </p>
+    """
   end
 
   @impl true
   def render(%{live_action: :index} = assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-4xl mx-auto py-8 space-y-8" id="lobbying-page">
-        <div>
-          <h1 class="text-2xl font-semibold">Lobbying, 2023-2024</h1>
-          <p class="text-sm opacity-70">
-            Firms report what they were paid (Form 625). Employers report what they paid (Form 635).
-            The same money appears on both sides, so the two are shown next to each other and never added up.
-            Not yet checked against official filings.
-          </p>
-        </div>
+    <Layouts.app flash={@flash} nav={:lobbying_firms} full_width>
+      <main style="padding:28px 40px 56px;max-width:980px" id="lobbying-page">
+        <h1 style="margin:0 0 6px;font-size:30px;font-weight:800;color:var(--ca-navy)">
+          Lobbying, 2023-2024
+        </h1>
+        <p style="color:var(--ca-muted);margin:0 0 12px">
+          Firms report what they were paid (Form 625). Employers report what they paid (Form 635).
+          The same money appears on both sides, so the two are shown next to each other and never added up.
+          Not yet checked against official filings.
+        </p>
+        <.mismatch_note match_rate={@summary && @summary.match_rate} />
         <div :if={@failed} class="alert alert-error text-sm" id="lobbying-error">
           This page did not load. Try again.
         </div>
@@ -142,75 +167,76 @@ defmodule CalAccessWeb.LobbyingLive do
             and Form 645 payers. The registry tables in the export only cover 1999.
           </p>
         </section>
-      </div>
+      </main>
     </Layouts.app>
     """
   end
 
   def render(%{live_action: action} = assigns) when action in [:firms, :employers] do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-4xl mx-auto py-8 space-y-6" id="lobbying-list-page">
-        <div class="text-sm opacity-70">
-          <.link navigate={~p"/lobbying"} class="link">Lobbying</.link>
-        </div>
-        <h1 class="text-2xl font-semibold">
+    <Layouts.app flash={@flash} nav={:lobbying_firms} full_width>
+      <main style="padding:28px 40px 56px;max-width:980px" id="lobbying-list-page">
+        <p class="ca-breadcrumb">
+          <.link navigate={~p"/"}>Home</.link> / <.link navigate={~p"/lobbying"}>Lobbying</.link>
+        </p>
+        <h1 style="margin:0 0 6px;font-size:30px;font-weight:800;color:var(--ca-navy)">
           {if @kind == "firm",
             do: "Lobbying firms, by what they were paid",
             else: "Lobbying employers, by what they paid"}
         </h1>
+        <.mismatch_note match_rate={@match_rate} />
         <div :if={@failed} class="alert alert-error text-sm" id="lobbying-error">
           This page did not load. Try again.
         </div>
-        <table :if={@list} class="table table-sm table-stack" id="lobbying-list">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th class="text-right">
-                {if @kind == "firm", do: "Received (own report)", else: "Paid (own report)"}
-              </th>
-              <th class="text-right">
-                {if @kind == "firm", do: "Employers said they paid", else: "Firms said they received"}
-              </th>
-              <th class="text-right">{if @kind == "firm", do: "Employers", else: "Firms"}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr :for={f <- @list.rows}>
-              <td data-label="Name">
-                <.link navigate={filer_path(@kind, f.filer_id)} class="link" title={f.name}>{shorten(
-                  f.name
-                )}</.link>
-              </td>
-              <td class="text-right" data-label="Own report">{money(f.total)}</td>
-              <td class="text-right" data-label="Other side">
-                {if f.other_side, do: money(f.other_side), else: "not matched"}
-              </td>
-              <td class="text-right" data-label="Counterparties">{f.counterparties}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div :if={@list} class="ca-table-wrap">
+          <table class="ca-data-table" id="lobbying-list">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th class="ca-amount">
+                  {if @kind == "firm", do: "Received (own report)", else: "Paid (own report)"}
+                </th>
+                <th class="ca-amount">
+                  {if @kind == "firm", do: "Employers said they paid", else: "Firms said they received"}
+                </th>
+                <th class="ca-amount">{if @kind == "firm", do: "Employers", else: "Firms"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr :for={f <- @list.rows}>
+                <td>
+                  <.link navigate={filer_path(@kind, f.filer_id)} title={f.name}>{shorten(
+                    f.name
+                  )}</.link>
+                </td>
+                <td class="ca-amount">{money(f.total)}</td>
+                <td class="ca-amount">
+                  {if f.other_side, do: money(f.other_side), else: "not matched"}
+                </td>
+                <td class="ca-amount">{f.counterparties}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <div :if={@list} class="flex gap-4 text-sm" id="lobbying-paging">
           <.link :if={@list.page > 1} patch={list_path(@kind, @list.page - 1)} class="link">Previous</.link>
           <span class="opacity-70">Page {@list.page}</span>
           <.link :if={@list.more?} patch={list_path(@kind, @list.page + 1)} class="link">Next</.link>
         </div>
-      </div>
+      </main>
     </Layouts.app>
     """
   end
 
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-5xl mx-auto py-8 space-y-6" id="lobbying-filer-page">
-        <div class="text-sm opacity-70">
-          <.link navigate={~p"/lobbying"} class="link">Lobbying</.link>
-          ·
-          <.link navigate={list_path(@kind, 1)} class="link">{if @kind == "firm",
-            do: "Firms",
-            else: "Employers"}</.link>
-        </div>
+    <Layouts.app flash={@flash} nav={:lobbying_firms} full_width>
+      <main style="padding:28px 40px 56px;max-width:980px" id="lobbying-filer-page">
+        <p class="ca-breadcrumb">
+          <.link navigate={~p"/"}>Home</.link> / <.link navigate={~p"/lobbying"}>Lobbying</.link>
+          / <.link navigate={list_path(@kind, 1)}>{if @kind == "firm", do: "Firms", else: "Employers"}</.link>
+        </p>
+        <.mismatch_note match_rate={@match_rate} />
         <div :if={@failed} class="alert alert-error text-sm" id="lobbying-error">
           This page did not load. Try again.
         </div>
@@ -257,61 +283,65 @@ defmodule CalAccessWeb.LobbyingLive do
             <h2 class="text-lg font-semibold">
               {if @kind == "firm", do: "Who paid this firm", else: "Which firms this employer paid"}
             </h2>
-            <table class="table table-sm table-stack">
-              <thead>
-                <tr>
-                  <th>{if @kind == "firm", do: "Employer", else: "Firm"}</th>
-                  <th class="text-right">Firm says received</th>
-                  <th class="text-right">Employer says paid</th>
-                  <th class="text-right">Quarters agreeing</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr :for={p <- @filer.pairs}>
-                  <td data-label="Name"><.counterparty kind={@kind} pair={p} /></td>
-                  <td class="text-right" data-label="Firm says">
-                    {if p.firm_says, do: money(p.firm_says), else: "—"}
-                  </td>
-                  <td class="text-right" data-label="Employer says">
-                    {if p.employer_says, do: money(p.employer_says), else: "—"}
-                  </td>
-                  <td class="text-right" data-label="Agree">{p.agree} of {p.periods}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="ca-table-wrap">
+              <table class="ca-data-table">
+                <thead>
+                  <tr>
+                    <th>{if @kind == "firm", do: "Employer", else: "Firm"}</th>
+                    <th class="ca-amount">Firm says received</th>
+                    <th class="ca-amount">Employer says paid</th>
+                    <th class="ca-amount">Quarters agreeing</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr :for={p <- @filer.pairs}>
+                    <td><.counterparty kind={@kind} pair={p} /></td>
+                    <td class="ca-amount">
+                      {if p.firm_says, do: money(p.firm_says), else: "—"}
+                    </td>
+                    <td class="ca-amount">
+                      {if p.employer_says, do: money(p.employer_says), else: "—"}
+                    </td>
+                    <td class="ca-amount">{p.agree} of {p.periods}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <section class="space-y-2" id="lobbying-filings">
             <h2 class="text-lg font-semibold">Filings</h2>
-            <table class="table table-sm table-stack">
-              <thead>
-                <tr>
-                  <th>Period</th>
-                  <th>Form</th>
-                  <th class="text-right">Our sum</th>
-                  <th class="text-right">Filing's own total</th>
-                  <th>PDF</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr :for={f <- @filer.filings}>
-                  <td data-label="Period">{f.from_date} to {f.thru_date}</td>
-                  <td data-label="Form">
-                    {f.form_type}<span :if={f.amend_id > 0}> · amendment {f.amend_id}</span>
-                  </td>
-                  <td class="text-right" data-label="Our sum">{money(f.total)}</td>
-                  <td class="text-right" data-label="Reported">
-                    {if f.summary, do: money(f.summary), else: "not in export"}
-                  </td>
-                  <td data-label="PDF">
-                    <a href={f.pdf_url} class="link" target="_blank" rel="noopener">PDF</a>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="ca-table-wrap">
+              <table class="ca-data-table">
+                <thead>
+                  <tr>
+                    <th>Period</th>
+                    <th>Form</th>
+                    <th class="ca-amount">Our sum</th>
+                    <th class="ca-amount">Filing's own total</th>
+                    <th>PDF</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr :for={f <- @filer.filings}>
+                    <td>{f.from_date} to {f.thru_date}</td>
+                    <td>
+                      {f.form_type}<span :if={f.amend_id > 0}> · amendment {f.amend_id}</span>
+                    </td>
+                    <td class="ca-amount">{money(f.total)}</td>
+                    <td class="ca-amount">
+                      {if f.summary, do: money(f.summary), else: "not in export"}
+                    </td>
+                    <td>
+                      <a href={f.pdf_url} target="_blank" rel="noopener">PDF</a>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </section>
         <% end %>
-      </div>
+      </main>
     </Layouts.app>
     """
   end

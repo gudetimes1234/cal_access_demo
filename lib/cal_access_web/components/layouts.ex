@@ -90,39 +90,47 @@ defmodule CalAccessWeb.Layouts do
           <input id="top-search" type="search" name="q" placeholder="Search names" autocomplete="off" />
           <button type="submit">Search</button>
         </form>
-        <button
-          type="button"
-          class="ca-menu-toggle"
-          id="ca-menu-toggle"
-          onclick="document.getElementById('ca-nav-drawer').open = !document.getElementById('ca-nav-drawer').open"
-        >
-          <svg
-            aria-hidden="true"
-            width="18"
-            height="14"
-            viewBox="0 0 18 14"
-            stroke="currentColor"
-            stroke-width="2"
-          ><path d="M0 1h18M0 7h18M0 13h18" /></svg> Menu
-        </button>
       </header>
       <div class="ca-body">
-        <details class="ca-nav-mobile" id="ca-nav-drawer">
-          <summary></summary>
+        <%!-- Desktop: a plain, always-open <nav>, first in the DOM since
+        it's the one that's actually visible above the phone breakpoint
+        (see the @media rules in app.css). --%>
+        <nav class="ca-nav ca-nav-desktop" aria-label="Main">
+          <.nav_links items={@nav_items} current={@nav} />
+        </nav>
+
+        <%!-- Phone only: a native <details> disclosure, so Enter/Space and
+        screen readers get real expand/collapse behavior for free. The
+        .NavDrawer hook keeps the summary's aria-expanded in sync with
+        @el.open (the <details> element doesn't expose that itself). Hidden
+        above the phone breakpoint, so there's never two "Donors" links in
+        the accessibility tree at once. --%>
+        <details class="ca-nav-mobile" id="ca-nav-drawer" phx-hook=".NavDrawer">
+          <summary class="ca-menu-toggle" aria-expanded="false">
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="14"
+              viewBox="0 0 18 14"
+              stroke="currentColor"
+              stroke-width="2"
+            ><path d="M0 1h18M0 7h18M0 13h18" /></svg> Menu
+          </summary>
           <nav class="ca-nav" aria-label="Main">
-            <%= for {section, items} <- @nav_items do %>
-              <p :if={section}>{section}</p>
-              <a
-                :for={{key, label, href} <- items}
-                href={href}
-                class={key == @nav and "ca-on"}
-                aria-current={key == @nav && "page"}
-              >
-                {label}
-              </a>
-            <% end %>
+            <.nav_links items={@nav_items} current={@nav} />
           </nav>
         </details>
+        <script :type={Phoenix.LiveView.ColocatedHook} name=".NavDrawer">
+          export default {
+            mounted() {
+              this.el.addEventListener("toggle", () => {
+                this.el.querySelector("summary")
+                  .setAttribute("aria-expanded", this.el.open ? "true" : "false")
+              })
+            }
+          }
+        </script>
+
         <main class="ca-main">
           <div class={!@full_width && "max-w-3xl mx-auto px-6 py-8"}>
             {render_slot(@inner_block)}
@@ -155,6 +163,25 @@ defmodule CalAccessWeb.Layouts do
     """
   end
 
+  attr :items, :list, required: true
+  attr :current, :atom, required: true
+
+  defp nav_links(assigns) do
+    ~H"""
+    <%= for {section, items} <- @items do %>
+      <p :if={section}>{section}</p>
+      <a
+        :for={{key, label, href} <- items}
+        href={href}
+        class={key == @current and "ca-on"}
+        aria-current={key == @current && "page"}
+      >
+        {label}
+      </a>
+    <% end %>
+    """
+  end
+
   @doc """
   Shows the flash group with standard titles and content.
 
@@ -174,7 +201,8 @@ defmodule CalAccessWeb.Layouts do
       <.flash
         id="client-error"
         kind={:error}
-        title={gettext("We can't find the internet")}
+        calm
+        title={gettext("Reconnecting")}
         phx-disconnected={
           show(".phx-client-error #client-error")
           |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
@@ -182,7 +210,7 @@ defmodule CalAccessWeb.Layouts do
         phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
         hidden
       >
-        {gettext("Attempting to reconnect")}
+        {gettext("If this doesn't clear, refresh the page.")}
         <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
       </.flash>
 
