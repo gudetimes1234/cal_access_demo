@@ -338,3 +338,7 @@ page's own `count(*)` over 1.1M gifts on a cold disk, not the warm-up. Count
 read from `meta` instead: page 3.2–4.2 s, search 3.1–4.2 s, zero errors;
 in-app time 3–14 ms, the rest is the Fly machine booting (~3 s). Warm-up now
 finishes in 11–14 s without touching the pool.
+Real browser probe (Playwright, waits for the donor results to render, 5
+cold runs): before the warm-up delay, HTML 3.5–18.3 s and results 11.2–26.2 s;
+with the warm-up waiting 20 s after boot, HTML 3.4–4.2 s and results
+4.2–5.0 s, no errors. Probe: cal_access-screenshots/gallery/cold-search-check.mjs.
