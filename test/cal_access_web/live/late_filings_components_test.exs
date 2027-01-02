@@ -6,7 +6,7 @@ defmodule CalAccessWeb.LateFilingsComponentsTest do
   test "the committee page's late filings block shows this committee's own late contribution", %{
     conn: conn
   } do
-    {:ok, page, _html} = live(conn, ~p"/committees/1457476")
+    {:ok, page, _html} = live(conn, ~p"/committees/1457476/late")
     assert has_element?(page, "#committee-late-filings", "Essayli For Assembly 2024")
 
     assert has_element?(
@@ -16,7 +16,7 @@ defmodule CalAccessWeb.LateFilingsComponentsTest do
   end
 
   test "a committee with no late filings says so, never zero", %{conn: conn} do
-    {:ok, page, _html} = live(conn, ~p"/committees/9999999")
+    {:ok, page, _html} = live(conn, ~p"/committees/9999999/late")
     assert has_element?(page, "#committee-late-filings", "No late filings in the cycle we loaded")
   end
 end

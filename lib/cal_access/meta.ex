@@ -35,6 +35,48 @@ defmodule CalAccess.Meta do
   def newest_loaded_filing_date,
     do: cached(:newest_loaded_filing_date, "newest_loaded_filing_date")
 
+  @doc """
+  Home page hero stats (prompt 24): gifts you can search, and how well our
+  itemized sums match what committees reported on their own Schedule A/C
+  summary lines. `gifts` is counted live (cheap -- one indexed count); the
+  match rate is the one figure from the filing-by-filing comparison done
+  for prompt 22 (docs/rules.md, "Gift match rate"), not recomputed on every
+  page load. If that comparison is redone, update the literal here too.
+  """
+  def home_stats do
+    %{gifts: gift_count(), match_rate: "99.95%"}
+  end
+
+  defp gift_count do
+    cached(:gift_count, fn ->
+      %{rows: [[n]]} =
+        Repo.query!(
+          "SELECT count(*) FROM contributions WHERE unmatched_496_in_period = 0 AND possible_duplicate_496 = 0",
+          []
+        )
+
+      n
+    end)
+  end
+
+  defp cached(term_key, fun) when is_function(fun, 0) do
+    case :persistent_term.get({__MODULE__, term_key}, :miss) do
+      :miss ->
+        value =
+          try do
+            fun.()
+          rescue
+            _ -> nil
+          end
+
+        if value, do: :persistent_term.put({__MODULE__, term_key}, value)
+        value
+
+      value ->
+        value
+    end
+  end
+
   defp cached(term_key, meta_key) do
     case :persistent_term.get({__MODULE__, term_key}, :miss) do
       :miss ->

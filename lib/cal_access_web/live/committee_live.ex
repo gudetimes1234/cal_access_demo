@@ -6,15 +6,43 @@ defmodule CalAccessWeb.CommitteeLive do
   alias CalAccess.MoneyOut
   import CalAccessWeb.FilingHistoryComponents
 
+  # One view per tab (prompt 23/24): each gets its own address
+  # (/committees/:filer_id or /committees/:filer_id/:view), and the tab
+  # nav below is built from this same list, so it can't drift from the
+  # routes. Sorting, the type filter and CSV download are deferred --
+  # prompt 23's own "missing features" list -- so headers stay plain text
+  # and the filter pills aren't shown (never a button for something that
+  # isn't built).
+  @views [
+    {:overview, "Overview", nil},
+    {:received, "Money received", "received"},
+    {:given, "Money given", "given"},
+    {:spending, "Spending", "spending"},
+    {:late, "Late filings", "late"},
+    {:filings, "All filings", "filings"}
+  ]
+
   @impl true
-  def mount(%{"filer_id" => filer_id}, _session, socket) do
+  def mount(%{"filer_id" => filer_id} = params, _session, socket) do
+    view = view_from_param(Map.get(params, "view"))
+
     {:ok,
      socket
      |> assign(:filer_id, filer_id)
+     |> assign(:view, view)
      |> assign(:noindex, true)
      |> load(1, 1)
      |> load_filing_history(1)
      |> load_money_out(1, 1, 1)}
+  end
+
+  defp view_from_param(nil), do: :overview
+
+  defp view_from_param(slug) do
+    case Enum.find(@views, fn {_key, _label, path} -> path == slug end) do
+      {key, _, _} -> key
+      nil -> :overview
+    end
   end
 
   @impl true
@@ -133,9 +161,9 @@ defmodule CalAccessWeb.CommitteeLive do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-3xl mx-auto py-8 space-y-6" id="committee-page">
-        <div :if={@result == {:error, :not_found}} class="text-sm opacity-70">
+    <Layouts.app flash={@flash} nav={:committees} full_width>
+      <div id="committee-page">
+        <div :if={@result == {:error, :not_found}} style="padding:28px 40px">
           No committee found for filer {@filer_id}
         </div>
 
@@ -143,9 +171,10 @@ defmodule CalAccessWeb.CommitteeLive do
           :if={@result == {:error, :failed}}
           class="alert alert-warning text-sm"
           id="committee-error"
+          style="margin:28px 40px"
         >
           This page did not load. Reload to try again.
-          <.link navigate={~p"/"} class="link">Back to donor search</.link>
+          <.link navigate={~p"/"}>Back to donor search</.link>
         </div>
 
         <div :if={match?({:ok, _}, @result)}>
@@ -158,173 +187,341 @@ defmodule CalAccessWeb.CommitteeLive do
 
   defp render_committee(assigns) do
     {:ok, c} = assigns.result
-    assigns = assign(assigns, :c, c)
+    assigns = assign(assigns, :c, c) |> assign(:views, @views)
 
     ~H"""
-    <div class="space-y-8">
-      <div>
-        <.link navigate={~p"/"} class="link text-sm">&larr; back to donor search</.link>
-        <h1 class="text-2xl font-semibold mt-1" id="committee-name">{@c.name}</h1>
-        <div class="text-sm opacity-70">Filer ID {@c.filer_id}</div>
-        <div :if={@controlling_candidate} class="text-sm" id="committee-controlling-candidate">
-          Controlled by candidate:
-          <.link navigate={~p"/candidates/#{@controlling_candidate.filer_id}"} class="link">
-            {@controlling_candidate.name}
-          </.link>
+    <main style="padding:28px 40px 56px">
+      <p class="ca-breadcrumb">
+        <.link navigate={~p"/"}>Home</.link>
+        / <.link navigate={~p"/committees"}>Committees</.link>
+        / {@c.name}
+      </p>
+
+      <div class="ca-page-head">
+        <div style="flex:1 1 440px">
+          <h1 id="committee-name">{@c.name}</h1>
+          <p class="ca-page-subtitle">
+            <span :if={@controlling_candidate} id="committee-controlling-candidate">
+              Campaign committee, controlled by <.link navigate={
+                ~p"/candidates/#{@controlling_candidate.filer_id}"
+              }>{@controlling_candidate.name}</.link>.
+            </span>
+            <br />State filer ID {@c.filer_id}
+          </p>
+        </div>
+        <div style="flex:0 0 auto">
+          <p style="margin:0 0 8px;font-weight:700">Election cycle</p>
+          <div class="ca-pills">
+            <button type="button" aria-pressed="false" disabled title="Not loaded yet">2025 to 2026</button>
+            <button type="button" aria-pressed="true">2023 to 2024</button>
+          </div>
         </div>
       </div>
 
-      <div :if={@measures != []} class="text-sm border rounded p-3 space-y-1" id="committee-measures">
-        <div class="font-medium">Ballot measures this committee named on its cover pages</div>
-        <ul class="list-disc list-inside">
+      <dl class="ca-page-stats">
+        <div>
+          <dt>Itemized gifts received</dt><dd>{money(@c.gifts.clean_total)}</dd>
+        </div>
+        <div>
+          <dt>Itemized spending</dt><dd>{spending_total(@spending)}</dd>
+        </div>
+        <div>
+          <dt>Cash on hand, latest filing</dt><dd>{latest_cash(@cash_on_hand)}</dd>
+        </div>
+      </dl>
+
+      <div
+        :if={@measures != []}
+        style="border:1px solid var(--ca-border-strong);border-radius:4px;padding:16px;margin-bottom:24px;font-size:15px"
+        id="committee-measures"
+      >
+        <div style="font-weight:700;margin-bottom:6px">
+          Ballot measures this committee named on its cover pages
+        </div>
+        <ul style="margin:0;padding-left:20px">
           <li :for={m <- @measures}>
-            <.link :if={m.key} navigate={~p"/measures/#{m.key}"} class="link font-medium">{m.label}</.link>
+            <.link :if={m.key} navigate={~p"/measures/#{m.key}"} style="font-weight:600">{m.label}</.link>
             <span :if={m.key && m.official_title}>{m.official_title}</span>
             <span :if={m.key}> — </span>
             <span :if={m.source != "committee name"}>
-              <span :if={m.number && !m.key}>No. {m.number} · </span>“{m.name || "(no name given)"}”<span :if={
+              <span :if={m.number && !m.key}>No. {m.number} · </span>"{m.name || "(no name given)"}"<span :if={
                 m.place
               }> · {m.place}</span>
               <span :if={m.election}> · election {m.election}</span>
             </span>
-            <span :if={m.source == "committee name"} class="opacity-70">(from this committee's own name)</span>
+            <span :if={m.source == "committee name"} style="color:var(--ca-muted)">(from this committee's own name)</span>
             — {m.stance}
           </li>
         </ul>
-        <div class="opacity-70">
-          As written by the committee.
-          <.link navigate={~p"/measures"} class="link">All measures</.link>
+        <div style="color:var(--ca-muted);margin-top:6px">
+          As written by the committee. <.link navigate={~p"/measures"}>All measures</.link>
         </div>
       </div>
 
-      <nav id="committee-summary" class="text-sm border rounded p-3 space-y-1">
-        <div class="font-medium">On this page</div>
-        <div class="flex flex-wrap gap-x-4 gap-y-1">
-          <a :if={@spending} href="#committee-spending" class="link">
-            Spending ({@spending.total_count})
-          </a>
-          <a :if={@contributions_made} href="#committee-contributions-made" class="link">
-            Contributions made ({@contributions_made.total_count})
-          </a>
-          <a :if={@cash_on_hand} href="#committee-cash-on-hand" class="link">
-            Cash on hand ({@cash_on_hand.total_count} filings)
-          </a>
-          <a href="#committee-filings" class="link">Filings ({@c.filings.total_count})</a>
-          <a href="#committee-gifts" class="link">Itemized gifts ({@c.gifts.total_clean_count})</a>
-          <a href="#committee-filing-history" class="link">
-            Filing history ({@filing_history.total_count})
-          </a>
-          <a href="#committee-late-filings" class="link">Late filings</a>
-        </div>
-        <div class="opacity-70">
-          10 rows per section; use the page links under each section for more.
-        </div>
+      <nav class="ca-views" aria-label="Views of this committee">
+        <a
+          :for={{key, label, path} <- @views}
+          href={
+            if path, do: ~p"/committees/#{@c.filer_id}/#{path}", else: ~p"/committees/#{@c.filer_id}"
+          }
+          class={key == @view and "ca-on"}
+          aria-current={key == @view && "page"}
+        >
+          {label}
+        </a>
       </nav>
 
-      <section id="committee-spending" class="space-y-3">
-        {render_spending(assigns)}
-      </section>
+      <%= case @view do %>
+        <% :overview -> %>
+          {render_overview(assigns)}
+        <% :received -> %>
+          {render_received(assigns)}
+        <% :given -> %>
+          {render_given(assigns)}
+        <% :spending -> %>
+          {render_spending_view(assigns)}
+        <% :late -> %>
+          {render_late(assigns)}
+        <% :filings -> %>
+          {render_filings_view(assigns)}
+      <% end %>
+    </main>
+    """
+  end
 
-      <section id="committee-contributions-made" class="space-y-3">
-        {render_contributions_made(assigns)}
-      </section>
+  defp render_overview(assigns) do
+    ~H"""
+    <section style="padding-top:20px">
+      <h2 style="margin:0 0 6px;font-size:26px;font-weight:800;color:var(--ca-navy)">Overview</h2>
+      <p style="margin:0 0 20px;max-width:720px">
+        What this committee reported and what we loaded from its public filings, 2023 to 2024.
+        Pick a tab above for the detail behind any of these numbers.
+      </p>
+      <ul style="line-height:2">
+        <li>
+          <.link navigate={~p"/committees/#{@c.filer_id}/received"}>Money received</.link>
+          — {@c.gifts.total_clean_count} gifts, {money(@c.gifts.clean_total)}
+        </li>
+        <li>
+          <.link navigate={~p"/committees/#{@c.filer_id}/given"}>Money given</.link>
+          — {given_summary(@contributions_made)}
+        </li>
+        <li>
+          <.link navigate={~p"/committees/#{@c.filer_id}/spending"}>Spending</.link>
+          — {spending_summary(@spending)}
+        </li>
+        <li><.link navigate={~p"/committees/#{@c.filer_id}/late"}>Late filings</.link></li>
+        <li>
+          <.link navigate={~p"/committees/#{@c.filer_id}/filings"}>All filings</.link>
+          — {@c.filings.total_count} filings, {@filing_history.total_count} in filing history
+        </li>
+      </ul>
+    </section>
+    """
+  end
 
-      <section id="committee-cash-on-hand" class="space-y-3">
-        {render_cash_on_hand(assigns)}
-      </section>
+  defp given_summary(nil), do: "not loaded"
+  defp given_summary(c), do: "#{c.total_count} payments, #{money(c.sum)}"
+  defp spending_summary(nil), do: "not loaded"
+  defp spending_summary(s), do: "#{s.total_count} payments, #{money(s.sum)}"
+  defp spending_total(nil), do: "not loaded"
+  defp spending_total(s), do: money(s.sum)
+  defp latest_cash(nil), do: "not reported"
+  defp latest_cash(%{rows: [latest | _]}), do: money(latest.ending_cash)
+  defp latest_cash(_), do: "not reported"
 
-      <section id="committee-filings" class="space-y-3">
-        <h2 class="text-lg font-semibold">Filings</h2>
-        <div :for={f <- @c.filings.rows} class="border rounded p-3 text-sm space-y-1">
-          <div class="font-medium">
-            {f.form_type} — filed {f.rpt_date}
-            <span :if={f.from_date && f.thru_date} class="opacity-70">
-              (period {f.from_date} to {f.thru_date})
-            </span>
-            — <.link href={f.pdf_url} target="_blank" class="link">PDF</.link>
-          </div>
-          <div :if={f.smry}>
-            <div>
-              Schedule A (monetary): itemized {money(f.smry.monetary.itemized)}, unitemized {money(
-                f.smry.monetary.unitemized
-              )}, total {money(f.smry.monetary.total)}
-            </div>
-            <div>
-              Schedule C (nonmonetary): itemized {money(f.smry.nonmonetary.itemized)}, unitemized {money(
-                f.smry.nonmonetary.unitemized
-              )}, total {money(f.smry.nonmonetary.total)}
-            </div>
-            <div class="font-medium">
-              Total contributions (as reported): {money(f.smry.combined_total)}
-            </div>
-          </div>
-          <div :if={!f.smry} class="opacity-70">No SMRY totals reported for this filing</div>
+  defp render_received(assigns) do
+    ~H"""
+    <section style="padding-top:20px" id="committee-gifts">
+      <h2 style="margin:0 0 6px;font-size:26px;font-weight:800;color:var(--ca-navy)">
+        Money received
+      </h2>
+      <p style="margin:0 0 20px;max-width:720px">
+        Every gift this committee listed by name, 2023 to 2024, from the state's own filings.
+        Select a contributor to see who else they gave to.
+      </p>
+      <div :if={@c.gifts.total_clean_count > 0} style="font-weight:700;margin-bottom:12px">
+        Sum: {money(@c.gifts.clean_total)} ({@c.gifts.total_clean_count} gifts) — our itemized sum, not the
+        committee's reported total (see "All filings" for that)
+      </div>
+      <div
+        :if={@c.gifts.total_clean_count == 0 and @c.gifts.flagged == []}
+        style="color:var(--ca-muted)"
+      >
+        No gifts loaded for 2023-2024
+      </div>
+
+      <div class="ca-table-wrap">
+        <table class="ca-data-table" id="committee-gift-list">
+          <thead>
+            <tr>
+              <th style="width:26%">Contributor</th>
+              <th class="ca-extra-cols">Type</th>
+              <th class="ca-extra-cols">City, state</th>
+              <th class="ca-extra-cols">Committee ID</th>
+              <th class="ca-extra-cols">Employer, occupation</th>
+              <th class="ca-amount">Amount</th>
+              <th>Gift date</th>
+              <th class="ca-extra-cols">Filed date</th>
+              <th class="ca-extra-cols">Transaction #</th>
+              <th>Filing</th>
+            </tr>
+          </thead>
+          <tbody>
+            <.gift_row :for={g <- @c.gifts.clean} gift={g} />
+          </tbody>
+        </table>
+      </div>
+
+      <div :if={@c.gifts.flagged != []} style="margin-top:16px">
+        <div style="font-weight:700;color:var(--ca-muted)">Flagged — not counted above</div>
+        <div class="ca-table-wrap" style="margin-top:8px">
+          <table class="ca-data-table">
+            <tbody>
+              <.gift_row :for={g <- @c.gifts.flagged} gift={g} flagged />
+            </tbody>
+          </table>
         </div>
+      </div>
 
-        <.pager page={@c.filings.page} total_pages={@c.filings.total_pages} event="filings_page" />
-      </section>
-
-      <section id="committee-gifts" class="space-y-3">
-        <h2 class="text-lg font-semibold">Itemized gifts we loaded, 2023-2024</h2>
-        <div :if={@c.gifts.total_clean_count > 0} class="text-sm font-medium">
-          Sum: {money(@c.gifts.clean_total)} ({@c.gifts.total_clean_count} gifts) — our itemized sum, not the
-          committee's reported total (see Filings above for that)
-        </div>
-        <div
-          :if={@c.gifts.total_clean_count == 0 and @c.gifts.flagged == []}
-          class="text-sm opacity-70"
-        >
-          No gifts loaded for 2023-2024
-        </div>
-
-        <ul class="list-disc list-inside text-sm space-y-1" id="committee-gift-list">
-          <li :for={g <- @c.gifts.clean}>
-            {money(g.amount)} on {g.rcpt_date}
-            <span
-              :if={g.date_may_be_typo}
-              class="opacity-70"
-              title="This date falls outside the filing's own reporting period. Shown as filed."
-            >
-              (may be a typo)
-            </span>
-            from <.donor_link gift={g} /> —
-            <.link href={g.pdf_url} target="_blank" class="link">PDF</.link>
-          </li>
-        </ul>
-
-        <div :if={@c.gifts.flagged != []} class="space-y-1">
-          <div class="text-sm font-medium opacity-70">Flagged — not counted above</div>
-          <ul class="list-disc list-inside text-sm space-y-1 opacity-70">
-            <li :for={g <- @c.gifts.flagged}>
-              {money(g.amount)} on {g.rcpt_date}
-              <span :if={g.date_may_be_typo} class="opacity-70">
-                (may be a typo)
-              </span>
-              from <.donor_link gift={g} /> ({g.flag_label}) —
-              <.link href={g.pdf_url} target="_blank" class="link">PDF</.link>
-            </li>
-          </ul>
-        </div>
-
+      <div class="ca-table-footer">
+        <p style="margin:0;color:var(--ca-muted)">
+          Showing {length(@c.gifts.clean)} of {@c.gifts.total_clean_count} gifts
+        </p>
         <.pager page={@c.gifts.page} total_pages={@c.gifts.total_pages} event="gifts_page" />
-      </section>
+      </div>
+    </section>
+    """
+  end
 
-      <section id="committee-filing-history" class="space-y-3">
-        <h2 class="text-lg font-semibold">Filing history</h2>
-        <div class="text-sm opacity-70">
-          Filings since 2015 ({@filing_history.total_count}); older ones on
-          cal-access.sos.ca.gov — not yet checked against official filings.
-          <.link navigate={~p"/filings/#{@c.filer_id}"} class="link">Full list</.link>
-        </div>
-        <.filing_list rows={@filing_history.rows} paging={@filing_history} />
-      </section>
+  attr :gift, :map, required: true
+  attr :flagged, :boolean, default: false
 
+  defp gift_row(assigns) do
+    ~H"""
+    <tr>
+      <td>
+        <.donor_link gift={@gift} />
+        <span :if={@flagged} style="color:var(--ca-muted)">({@gift.flag_label})</span>
+      </td>
+      <td class="ca-extra-cols">{@gift.type_label}</td>
+      <td class="ca-extra-cols">{Enum.filter([@gift.city, @gift.state], & &1) |> Enum.join(", ")}</td>
+      <td class="ca-extra-cols">{@gift.contributor_cmte_id || "—"}</td>
+      <td class="ca-extra-cols">
+        {Enum.filter([@gift.employer, @gift.occupation], & &1) |> Enum.join(", ")}
+      </td>
+      <td class="ca-amount">{money(@gift.amount)}</td>
+      <td>
+        {@gift.rcpt_date}
+        <span
+          :if={@gift.date_may_be_typo}
+          title="This date falls outside the filing's own reporting period. Shown as filed."
+        >*</span>
+      </td>
+      <td class="ca-extra-cols">{@gift.filed_date}</td>
+      <td class="ca-extra-cols">{@gift.tran_id}</td>
+      <td><.link href={@gift.pdf_url} target="_blank">See PDF</.link></td>
+    </tr>
+    <tr class="ca-row-details">
+      <td colspan="10">
+        <dl>
+          <dt>Type</dt><dd>{@gift.type_label}</dd>
+          <dt>City, state</dt><dd>
+            {Enum.filter([@gift.city, @gift.state], & &1) |> Enum.join(", ")}
+          </dd>
+          <dt>Committee ID</dt><dd>{@gift.contributor_cmte_id || "—"}</dd>
+          <dt>Employer, occupation</dt><dd>
+            {Enum.filter([@gift.employer, @gift.occupation], & &1) |> Enum.join(", ")}
+          </dd>
+          <dt>Filed date</dt><dd>{@gift.filed_date}</dd>
+          <dt>Transaction #</dt><dd>{@gift.tran_id}</dd>
+        </dl>
+      </td>
+    </tr>
+    """
+  end
+
+  defp render_given(assigns) do
+    ~H"""
+    <section style="padding-top:20px" id="committee-contributions-made">
+      <h2 style="margin:0 0 6px;font-size:26px;font-weight:800;color:var(--ca-navy)">Money given</h2>
+      {render_contributions_made(assigns)}
+    </section>
+    """
+  end
+
+  defp render_spending_view(assigns) do
+    ~H"""
+    <section style="padding-top:20px" id="committee-spending">
+      <h2 style="margin:0 0 6px;font-size:26px;font-weight:800;color:var(--ca-navy)">Spending</h2>
+      {render_spending(assigns)}
+    </section>
+    """
+  end
+
+  defp render_late(assigns) do
+    ~H"""
+    <section style="padding-top:20px">
       <.live_component
         module={CalAccessWeb.LateFilingsComponents}
         id="late-filings"
         filer_id={@c.filer_id}
       />
-    </div>
+    </section>
+    """
+  end
+
+  defp render_filings_view(assigns) do
+    ~H"""
+    <section style="padding-top:20px" id="committee-filings">
+      <h2 style="margin:0 0 6px;font-size:26px;font-weight:800;color:var(--ca-navy)">All filings</h2>
+      <div
+        :for={f <- @c.filings.rows}
+        style="border:1px solid var(--ca-border-strong);border-radius:4px;padding:14px;margin-bottom:10px"
+      >
+        <div style="font-weight:700">
+          {f.form_type} — filed {f.rpt_date}
+          <span :if={f.from_date && f.thru_date} style="color:var(--ca-muted);font-weight:400">
+            (period {f.from_date} to {f.thru_date})
+          </span>
+          — <.link href={f.pdf_url} target="_blank">PDF</.link>
+        </div>
+        <div :if={f.smry}>
+          <div>
+            Schedule A (monetary): itemized {money(f.smry.monetary.itemized)}, unitemized {money(
+              f.smry.monetary.unitemized
+            )}, total {money(f.smry.monetary.total)}
+          </div>
+          <div>
+            Schedule C (nonmonetary): itemized {money(f.smry.nonmonetary.itemized)}, unitemized {money(
+              f.smry.nonmonetary.unitemized
+            )}, total {money(f.smry.nonmonetary.total)}
+          </div>
+          <div style="font-weight:700">
+            Total contributions (as reported): {money(f.smry.combined_total)}
+          </div>
+        </div>
+        <div :if={!f.smry} style="color:var(--ca-muted)">No SMRY totals reported for this filing</div>
+      </div>
+      <.pager page={@c.filings.page} total_pages={@c.filings.total_pages} event="filings_page" />
+
+      <h3 style="margin:28px 0 8px;font-size:20px;font-weight:800;color:var(--ca-navy)">
+        Cash on hand
+      </h3>
+      {render_cash_on_hand(assigns)}
+
+      <div id="committee-filing-history">
+        <h3 style="margin:28px 0 8px;font-size:20px;font-weight:800;color:var(--ca-navy)">
+          Filing history
+        </h3>
+        <p style="color:var(--ca-muted)">
+          Filings since 2015 ({@filing_history.total_count}); older ones on
+          cal-access.sos.ca.gov — not yet checked against official filings.
+          <.link navigate={~p"/filings/#{@c.filer_id}"}>Full list</.link>
+        </p>
+        <.filing_list rows={@filing_history.rows} paging={@filing_history} />
+      </div>
+    </section>
     """
   end
 
@@ -333,36 +530,35 @@ defmodule CalAccessWeb.CommitteeLive do
   defp render_spending(assigns) do
     ~H"""
     <div :if={@spending}>
-      <h2 class="text-lg font-semibold">Spending</h2>
-      <div :if={@spending.total_count > 0} class="text-sm font-medium">
+      <div :if={@spending.total_count > 0} style="font-weight:700">
         Sum: {money(@spending.sum)} ({@spending.total_count} payments) — itemized payments we
         loaded, 2023-2024, not yet checked against official filings
       </div>
 
-      <div :if={@spending.rows == []} class="text-sm opacity-70">
+      <div :if={@spending.rows == []} style="color:var(--ca-muted)">
         No spending loaded for 2023-2024
       </div>
 
-      <ul class="list-disc list-inside text-sm space-y-1" id="committee-spending-list">
+      <ul style="margin:12px 0;padding-left:20px" id="committee-spending-list">
         <li :for={p <- @spending.rows}>
           {money(p.amount)} <span :if={p.expn_date}>on {p.expn_date} </span>to {p.payee}
           <span :if={p.city}>({p.city}, {p.state})</span>
           <span :if={p.expn_code_label}>— {p.expn_code_label}</span>
-          — <.link href={p.pdf_url} target="_blank" class="link">PDF</.link>
+          — <.link href={p.pdf_url} target="_blank">PDF</.link>
         </li>
       </ul>
 
       <.pager page={@spending.page} total_pages={@spending.total_pages} event="spending_page" />
 
-      <div :if={@spending.agent_rows != []} class="space-y-1">
-        <div class="text-sm font-medium opacity-70">
+      <div :if={@spending.agent_rows != []} style="margin-top:16px">
+        <div style="font-weight:700;color:var(--ca-muted)">
           Payments by agent (Schedule G) — detail, not added to the sum above (may already be
           part of a Schedule E payment), not yet checked against official filings
         </div>
-        <ul class="list-disc list-inside text-sm space-y-1 opacity-70">
+        <ul style="margin:8px 0;padding-left:20px;color:var(--ca-muted)">
           <li :for={p <- @spending.agent_rows}>
             {money(p.amount)} <span :if={p.expn_date}>on {p.expn_date} </span>to {p.payee} —
-            <.link href={p.pdf_url} target="_blank" class="link">PDF</.link>
+            <.link href={p.pdf_url} target="_blank">PDF</.link>
           </li>
         </ul>
       </div>
@@ -373,25 +569,23 @@ defmodule CalAccessWeb.CommitteeLive do
   defp render_contributions_made(assigns) do
     ~H"""
     <div :if={@contributions_made}>
-      <h2 class="text-lg font-semibold">Contributions made</h2>
-      <div :if={@contributions_made.total_count > 0} class="text-sm font-medium">
+      <div :if={@contributions_made.total_count > 0} style="font-weight:700">
         Sum: {money(@contributions_made.sum)} ({@contributions_made.total_count} payments) —
         Schedule D payments we loaded, 2023-2024, not yet checked against official filings
       </div>
 
-      <div :if={@contributions_made.rows == []} class="text-sm opacity-70">
+      <div :if={@contributions_made.rows == []} style="color:var(--ca-muted)">
         No contributions made loaded for 2023-2024
       </div>
 
-      <ul class="list-disc list-inside text-sm space-y-1" id="committee-contributions-made-list">
+      <ul style="margin:12px 0;padding-left:20px" id="committee-contributions-made-list">
         <li :for={c <- @contributions_made.rows}>
           {money(c.amount)} <span :if={c.expn_date}>on {c.expn_date} </span>to {c.recipient}
           <span :if={c.support_oppose}>({c.support_oppose})</span>
           <span :if={c.recipient_cmte_id}>
-            —
-            <.link navigate={~p"/committees/#{c.recipient_cmte_id}"} class="link">committee page</.link>
+            — <.link navigate={~p"/committees/#{c.recipient_cmte_id}"}>committee page</.link>
           </span>
-          — <.link href={c.pdf_url} target="_blank" class="link">PDF</.link>
+          — <.link href={c.pdf_url} target="_blank">PDF</.link>
         </li>
       </ul>
 
@@ -401,30 +595,33 @@ defmodule CalAccessWeb.CommitteeLive do
         event="contributions_made_page"
       />
 
-      <div :if={@schedule_d_totals != []} class="space-y-2" id="committee-schedule-d-reported">
-        <h3 class="font-medium text-sm">Schedule D as reported, per filing</h3>
-        <div class="text-sm opacity-70">
+      <div :if={@schedule_d_totals != []} style="margin-top:16px" id="committee-schedule-d-reported">
+        <h3 style="font-size:16px;font-weight:700">Schedule D as reported, per filing</h3>
+        <p style="color:var(--ca-muted)">
           The committee's own Summary Page figures (Schedule D lines 1-3) next to the Schedule D
           rows we loaded for the same filing. Shown side by side, never added together; where they
           differ, the filing's own PDF is the reference.
-        </div>
-        <div :for={t <- @schedule_d_totals} class="border rounded p-3 text-sm space-y-1">
-          <div class="font-medium">
+        </p>
+        <div
+          :for={t <- @schedule_d_totals}
+          style="border:1px solid var(--ca-border-strong);border-radius:4px;padding:12px;margin-bottom:8px"
+        >
+          <div style="font-weight:700">
             Filed {t.rpt_date}
-            <span :if={t.from_date && t.thru_date} class="opacity-70">
+            <span :if={t.from_date && t.thru_date} style="color:var(--ca-muted);font-weight:400">
               (period {t.from_date} to {t.thru_date})
             </span>
-            — <.link href={t.pdf_url} target="_blank" class="link">PDF</.link>
+            — <.link href={t.pdf_url} target="_blank">PDF</.link>
           </div>
           <div>
             Reported: itemized {money_or_missing(t.reported_itemized)}, unitemized {money_or_missing(
               t.reported_unitemized
             )}, total {money_or_missing(t.reported_total)}
           </div>
-          <div class={[t.matches? && "opacity-70"]}>
+          <div>
             We loaded: {money(t.our_itemized)} ({t.our_row_count} rows)
             <span :if={t.matches?}>— matches the reported itemized line</span>
-            <span :if={!t.matches?} class="font-medium">— differs from the reported itemized line</span>
+            <span :if={!t.matches?} style="font-weight:700">— differs from the reported itemized line</span>
           </div>
         </div>
       </div>
@@ -435,27 +632,29 @@ defmodule CalAccessWeb.CommitteeLive do
   defp render_cash_on_hand(assigns) do
     ~H"""
     <div :if={@cash_on_hand}>
-      <h2 class="text-lg font-semibold">Cash on hand</h2>
-      <div class="text-sm opacity-70">
+      <p style="color:var(--ca-muted)">
         Per filing, as the committee itself reported it — never summed across filings, not yet
         checked against official filings. "Total contributions" here is the committee's own
         Summary Page figure and can include loans received, so it can be a few dollars higher
-        than the Itemized gifts sum above, which is Schedule A/C only.
-      </div>
+        than the Itemized gifts sum in "Money received," which is Schedule A/C only.
+      </p>
 
-      <div :if={@cash_on_hand.rows == []} class="text-sm opacity-70">
+      <div :if={@cash_on_hand.rows == []} style="color:var(--ca-muted)">
         No Form 460 summary totals reported in the filings we loaded
       </div>
 
-      <div :for={f <- @cash_on_hand.rows} class="border rounded p-3 text-sm space-y-1">
-        <div class="font-medium">
+      <div
+        :for={f <- @cash_on_hand.rows}
+        style="border:1px solid var(--ca-border-strong);border-radius:4px;padding:12px;margin-bottom:8px"
+      >
+        <div style="font-weight:700">
           Filed {f.rpt_date}
           <span :if={f.from_date && f.thru_date}>(period {f.from_date} to {f.thru_date})</span>
-          — <.link href={f.pdf_url} target="_blank" class="link">PDF</.link>
+          — <.link href={f.pdf_url} target="_blank">PDF</.link>
         </div>
         <div>Beginning cash: {money(f.beginning_cash)}</div>
         <div>Cash payments this period: {money(f.cash_payments)}</div>
-        <div class="font-medium">Ending cash: {money(f.ending_cash)}</div>
+        <div style="font-weight:700">Ending cash: {money(f.ending_cash)}</div>
         <div>
           Total contributions: {money(f.contributions_this_period)} this period, {money(
             f.contributions_calendar_year
@@ -487,7 +686,7 @@ defmodule CalAccessWeb.CommitteeLive do
   defp donor_link(assigns) do
     ~H"""
     <%= if @gift[:donor_group_id] do %>
-      <.link navigate={~p"/donors/#{@gift.donor_group_id}"} class="link">{@gift.donor}</.link>
+      <.link navigate={~p"/donors/#{@gift.donor_group_id}"}>{@gift.donor}</.link>
     <% else %>
       {@gift.donor}
     <% end %>

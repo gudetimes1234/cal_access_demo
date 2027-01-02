@@ -20,6 +20,7 @@ defmodule CalAccessWeb.Router do
 
     live "/", DonorSearchLive, :index
     live "/committees/:filer_id", CommitteeLive, :show
+    live "/committees/:filer_id/:view", CommitteeLive, :show
     get "/status", StatusController, :index
 
     # -- filing_history --

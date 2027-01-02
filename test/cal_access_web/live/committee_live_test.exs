@@ -9,16 +9,28 @@ defmodule CalAccessWeb.CommitteeLiveTest do
     html = render_async(view)
     assert html =~ ~p"/committees/1457476"
 
-    {:ok, page, _} = live(conn, ~p"/committees/1457476")
-    assert has_element?(page, "#committee-name", "CASTILLO FOR ASSEMBLY 2024")
-    assert has_element?(page, "#committee-filings", "10,492.91")
-    assert has_element?(page, "#committee-gift-list a[href*='filingid=2827541&amendid=1']")
-    assert has_element?(page, "#committee-filing-history", "35")
-    assert has_element?(page, "#committee-filing-history a[href*='/filings/1457476']")
-    assert has_element?(page, "#committee-spending", "1,762.95")
-    assert has_element?(page, "#committee-spending-list a[href*='filingid=2827541&amendid=1']")
-    assert has_element?(page, "#committee-contributions-made", "No contributions made")
-    assert has_element?(page, "#committee-cash-on-hand", "3,766.65")
+    {:ok, overview, _} = live(conn, ~p"/committees/1457476")
+    assert has_element?(overview, "#committee-name", "CASTILLO FOR ASSEMBLY 2024")
+
+    {:ok, received, _} = live(conn, ~p"/committees/1457476/received")
+    assert has_element?(received, "#committee-gift-list a[href*='filingid=2827541&amendid=1']")
+
+    {:ok, filings, _} = live(conn, ~p"/committees/1457476/filings")
+    assert has_element?(filings, "#committee-filings", "10,492.91")
+    assert has_element?(filings, "#committee-filing-history", "35")
+    assert has_element?(filings, "#committee-filing-history a[href*='/filings/1457476']")
+    assert has_element?(filings, "#committee-filings", "3,766.65")
+
+    {:ok, spending, _} = live(conn, ~p"/committees/1457476/spending")
+    assert has_element?(spending, "#committee-spending", "1,762.95")
+
+    assert has_element?(
+             spending,
+             "#committee-spending-list a[href*='filingid=2827541&amendid=1']"
+           )
+
+    {:ok, given, _} = live(conn, ~p"/committees/1457476/given")
+    assert has_element?(given, "#committee-contributions-made", "No contributions made")
   end
 
   test "unknown filer renders not-found text, not a crash", %{conn: conn} do

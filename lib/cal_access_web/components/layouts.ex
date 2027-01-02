@@ -31,9 +31,44 @@ defmodule CalAccessWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :nav, :atom,
+    default: nil,
+    doc: "which left-nav item to highlight as the current page; see @nav_items"
+
+  attr :full_width, :boolean,
+    default: false,
+    doc:
+      "use the full main-column width instead of the centered prose column (data tables need it)"
+
   slot :inner_block, required: true
 
   @repo_url "https://github.com/gudetimes1234/cal_access_demo"
+
+  # One list drives both the desktop left-nav and the phone menu, so they
+  # can never drift apart (prompt 23: "The left menu never moves or
+  # changes" / prompt 24: same menu on every page). "How to use this" is
+  # left out on purpose -- that page doesn't exist yet (prompt 23 part 3).
+  @nav_items [
+    {nil, [{:home, "Home", "/"}]},
+    {"Campaign finance",
+     [
+       {:candidates, "Candidates", "/candidates"},
+       {:measures, "Ballot measures", "/measures"},
+       {:committees, "Committees", "/committees"},
+       {:donors, "Donors", "/donors"},
+       {:late, "Late filings", "/late"}
+     ]},
+    {"Lobbying",
+     [
+       {:lobbying_firms, "Lobbying firms", "/lobbying/firms"},
+       {:lobbying_employers, "Employers who lobby", "/lobbying/employers"}
+     ]},
+    {"Help",
+     [
+       {:search, "Advanced search", "/search"},
+       {:status, "What's built so far", "/status"}
+     ]}
+  ]
 
   def app(assigns) do
     assigns =
@@ -41,70 +76,80 @@ defmodule CalAccessWeb.Layouts do
       |> assign(:data_as_of, CalAccess.Meta.data_as_of())
       |> assign(:newest_loaded_filing_date, CalAccess.Meta.newest_loaded_filing_date())
       |> assign(:repo_url, @repo_url)
+      |> assign(:nav_items, @nav_items)
 
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8 flex-wrap">
-      <div class="flex-1">
-        <a href="/" class="flex w-fit items-center gap-2">
-          <span class="text-lg font-semibold">CalAccess unofficial</span>
-        </a>
+    <div class="ca-app">
+      <p class="ca-bar">
+        Unofficial. Built by volunteers from public records. Not a State of California website.
+      </p>
+      <header class="ca-header">
+        <a href="/" class="ca-header-logo">CalAccess <span style="font-weight:400">unofficial</span></a>
+        <form class="ca-header-search" action="/" method="get">
+          <label for="top-search" class="sr-only">Search the site</label>
+          <input id="top-search" type="search" name="q" placeholder="Search names" autocomplete="off" />
+          <button type="submit">Search</button>
+        </form>
+        <button
+          type="button"
+          class="ca-menu-toggle"
+          id="ca-menu-toggle"
+          onclick="document.getElementById('ca-nav-drawer').open = !document.getElementById('ca-nav-drawer').open"
+        >
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="14"
+            viewBox="0 0 18 14"
+            stroke="currentColor"
+            stroke-width="2"
+          ><path d="M0 1h18M0 7h18M0 13h18" /></svg> Menu
+        </button>
+      </header>
+      <div class="ca-body">
+        <details class="ca-nav-mobile" id="ca-nav-drawer">
+          <summary></summary>
+          <nav class="ca-nav" aria-label="Main">
+            <%= for {section, items} <- @nav_items do %>
+              <p :if={section}>{section}</p>
+              <a
+                :for={{key, label, href} <- items}
+                href={href}
+                class={key == @nav and "ca-on"}
+                aria-current={key == @nav && "page"}
+              >
+                {label}
+              </a>
+            <% end %>
+          </nav>
+        </details>
+        <main class="ca-main">
+          <div class={!@full_width && "max-w-3xl mx-auto px-6 py-8"}>
+            {render_slot(@inner_block)}
+          </div>
+        </main>
       </div>
-      <%!-- Phones: the nav takes its own full row and wraps; never wider than the screen. --%>
-      <div class="w-full sm:w-auto sm:flex-none min-w-0">
-        <ul class="flex px-1 gap-x-4 gap-y-1 items-center flex-wrap" id="site-nav">
-          <li><a href="/" class="link">Home</a></li>
-          <li><a href="/donors" class="link">Donors</a></li>
-          <li><a href="/committees" class="link">Committees</a></li>
-          <li><a href="/candidates" class="link">Candidates</a></li>
-          <li><a href="/late" class="link">Late filings</a></li>
-          <li><a href="/measures" class="link">Measures</a></li>
-          <li><a href="/lobbying" class="link">Lobbying</a></li>
-          <li><a href="/search" class="link">Search</a></li>
-          <li><a href="/status" class="link">Status</a></li>
-          <li>
-            <a href={@repo_url} class="btn btn-ghost" target="_blank" rel="noopener">Source on GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-        </ul>
-      </div>
-    </header>
-
-    <main class="px-4 py-10 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-3xl space-y-4">
-        {render_slot(@inner_block)}
-      </div>
-    </main>
-
-    <footer class="px-4 py-8 sm:px-6 lg:px-8 text-sm opacity-70" id="site-notice">
-      <div class="mx-auto max-w-3xl space-y-1">
-        <p>
+      <footer class="ca-footer" id="site-notice">
+        <p style="max-width:720px">
           <strong>Unofficial.</strong>
-          Not affiliated with or endorsed by the California Secretary of State. Built from the public <a
-            href="https://campaignfinance.cdn.sos.ca.gov/dbwebexport.zip"
-            class="link"
-          >CAL-ACCESS export</a>;
+          Not affiliated with or endorsed by the California Secretary of State. Built from the public <a href="https://campaignfinance.cdn.sos.ca.gov/dbwebexport.zip">CAL-ACCESS export</a>;
           the totals have not been fully checked against the official filings. Every gift links to its PDF.
-        </p>
-        <p :if={@data_as_of}>
-          Data as of {@data_as_of}, the day the Secretary of State generated this export (2023–2024 cycle).
-          <span :if={@newest_loaded_filing_date}>
-            Newest filing we loaded a gift from: {@newest_loaded_filing_date}.
+          <span :if={@data_as_of}>
+            Data as of {@data_as_of}, the day the Secretary of State generated this export (2023–2024 cycle).
+            <span :if={@newest_loaded_filing_date}>
+              Newest filing we loaded a gift from: {@newest_loaded_filing_date}.
+            </span>
           </span>
         </p>
         <p>
-          <a href={@repo_url} class="link">Source and how to run it yourself</a>
+          <a href={@repo_url}>Source and how to run it yourself</a>
           &middot; part of
-          <a
-            href="https://wecouldhavebuiltthat.github.io/projects/cal-access-replacement/"
-            class="link"
-          >
+          <a href="https://wecouldhavebuiltthat.github.io/projects/cal-access-replacement/">
             We Could've Built That
           </a>
         </p>
-      </div>
-    </footer>
+      </footer>
+    </div>
 
     <.flash_group flash={@flash} />
     """

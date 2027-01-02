@@ -92,7 +92,8 @@ defmodule CalAccess.Filers do
     rows_sql = """
     SELECT c.amount_cents, c.rcpt_date, c.ctrib_naml, c.ctrib_namf, c.filing_id, c.amend_id,
            c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period,
-           (SELECT dm.donor_group_id FROM donor_group_members dm WHERE dm.contribution_id = c.id) AS donor_group_id
+           (SELECT dm.donor_group_id FROM donor_group_members dm WHERE dm.contribution_id = c.id) AS donor_group_id,
+           c.ctrib_city, c.ctrib_st, c.ctrib_emp, c.ctrib_occ, c.form_type, c.tran_id, f.rpt_date
     FROM contributions c
     JOIN filings f ON f.filing_id = c.filing_id
     WHERE f.filer_id = ?
@@ -119,7 +120,25 @@ defmodule CalAccess.Filers do
     }
   end
 
-  defp row_to_gift([cents, rcpt_date, naml, namf, filing_id, amend_id, unmatched, dup, typo, gid]) do
+  defp row_to_gift([
+         cents,
+         rcpt_date,
+         naml,
+         namf,
+         filing_id,
+         amend_id,
+         unmatched,
+         dup,
+         typo,
+         gid,
+         city,
+         state,
+         emp,
+         occ,
+         form_type,
+         tran_id,
+         filed_date
+       ]) do
     flag_label =
       cond do
         unmatched == 1 -> "unmatched 496"
@@ -130,15 +149,35 @@ defmodule CalAccess.Filers do
     %{
       amount: Search.cents_to_decimal(cents),
       rcpt_date: rcpt_date,
+      filed_date: filed_date,
       date_may_be_typo: typo == 1,
       donor: [namf, naml] |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" "),
       donor_group_id: gid,
+      city: blank_to_nil(city),
+      state: blank_to_nil(state),
+      employer: blank_to_nil(emp),
+      occupation: blank_to_nil(occ),
+      type_label: gift_type_label(form_type),
+      tran_id: blank_to_nil(tran_id),
+      # The contributor's own committee ID, if it has one. Not in the
+      # `contributions` table today (no reliable RCPT_CD field carries it),
+      # so this is always nil -- shown as a dash, not guessed from the
+      # name. See prompt 24 follow-up, "Committee ID" column.
+      contributor_cmte_id: nil,
       filing_id: filing_id,
       amend_id: amend_id,
       flag_label: flag_label,
       pdf_url: pdf_url(filing_id, amend_id)
     }
   end
+
+  defp blank_to_nil(nil), do: nil
+  defp blank_to_nil(""), do: nil
+  defp blank_to_nil(s), do: s
+
+  defp gift_type_label("A"), do: "Money"
+  defp gift_type_label("C"), do: "Goods and services"
+  defp gift_type_label(other), do: other
 
   defp clean_total_sum(filer_id) do
     sql = """

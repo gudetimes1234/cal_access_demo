@@ -4,18 +4,31 @@ defmodule CalAccessWeb.DonorSearchLive do
   alias CalAccess.Search
   alias CalAccess.Explore
   import CalAccessWeb.HomeLists
+  import CalAccessWeb.Format, only: [money: 1, count: 1]
 
   @min_query_length 3
 
   @impl true
-  def mount(_params, _session, socket) do
-    {:ok,
-     socket
-     |> assign(:query, "")
-     |> assign(:result, nil)
-     |> assign(:searching, false)
-     |> assign(:home, :loading)
-     |> start_home_lists()}
+  def mount(params, _session, socket) do
+    q = Map.get(params, "q", "")
+
+    socket =
+      socket
+      |> assign(:query, q)
+      |> assign(:result, nil)
+      |> assign(:searching, false)
+      |> assign(:home, :loading)
+      |> start_home_lists()
+
+    socket =
+      if String.trim(q) != "" do
+        {:noreply, socket} = handle_event("search", %{"q" => q}, socket)
+        socket
+      else
+        socket
+      end
+
+    {:ok, socket}
   end
 
   @impl true
@@ -124,53 +137,86 @@ defmodule CalAccessWeb.DonorSearchLive do
 
   @impl true
   def render(assigns) do
+    assigns =
+      assigns
+      |> assign(:stats, CalAccess.Meta.home_stats())
+      |> assign(:data_as_of_nice, format_date_as_of(CalAccess.Meta.data_as_of()))
+
     ~H"""
-    <Layouts.app flash={@flash}>
-      <div class="max-w-2xl mx-auto py-8 space-y-6">
-        <h1 class="text-2xl font-semibold">Who funds California politics?</h1>
-        <p class="text-sm opacity-70">
-          Every itemized gift to a California campaign committee, 2023-2024, from the state's own
-          filings. Search a donor, or start clicking below.
-        </p>
-
-        <form phx-change="search" phx-submit="search" id="donor-search-form">
-          <input
-            type="search"
-            name="q"
-            id="donor-search-input"
-            value={@query}
-            placeholder="Search donor name (e.g. frank nelson)"
-            autocomplete="off"
-            phx-hook="SearchOnConnect"
-            phx-debounce="300"
-            class="input input-bordered w-full"
-          />
-        </form>
-
-        <div
-          :if={@query == "" && @home == :loading}
-          class="text-sm opacity-70"
-          id="home-lists-loading"
-        >
-          Loading the lists…
+    <Layouts.app flash={@flash} nav={:home} full_width>
+      <section class="ca-hero">
+        <div class="ca-hero-inner">
+          <h1>Who funds California politics?</h1>
+          <p style="margin:16px 0 28px;font-size:20px;line-height:1.45;max-width:620px">
+            Look up who gives money, who gets it, and what they spend it on. Every number links to the original filing.
+          </p>
+          <form phx-change="search" phx-submit="search" id="donor-search-form" class="ca-hero-search">
+            <label for="donor-search-input" class="sr-only">Search donors, committees or candidates</label>
+            <input
+              type="search"
+              name="q"
+              id="donor-search-input"
+              value={@query}
+              placeholder="Search a donor, committee or candidate"
+              autocomplete="off"
+              phx-hook="SearchOnConnect"
+              phx-debounce="300"
+            />
+            <button type="submit">Search</button>
+          </form>
+          <div class="ca-hero-actions">
+            <.link navigate={~p"/candidates"}>Look up a politician</.link>
+            <.link navigate={~p"/measures"}>Follow a ballot measure</.link>
+            <.link navigate={~p"/donors"}>See the biggest donors</.link>
+            <.link href={~p"/surprise"}>Surprise me</.link>
+          </div>
         </div>
-        <.home_lists
-          :if={@query == "" && is_map(@home)}
-          fights={@home.fights}
-          donors={@home.donors}
-          committees={@home.committees}
-          gifts={@home.gifts}
-          measures={@home.measures}
-        />
-        <div :if={@query == "" && is_nil(@home)} class="text-sm opacity-70" id="home-lists-error">
-          The browse lists did not load. Try again.
-        </div>
+      </section>
 
-        <div :if={@searching} class="text-sm opacity-70" id="search-status">
+      <dl class="ca-stats">
+        <div>
+          <dt>Gifts you can search</dt><dd>{count(@stats.gifts)}</dd>
+        </div>
+        <div>
+          <dt>Match what committees reported</dt><dd>{@stats.match_rate}</dd>
+        </div>
+        <div>
+          <dt>Years covered</dt><dd>2023 to 2024</dd>
+        </div>
+        <div :if={@data_as_of_nice}>
+          <dt>State data from</dt><dd>{@data_as_of_nice}</dd>
+        </div>
+      </dl>
+
+      <div
+        :if={@query == "" && @home == :loading}
+        style="padding:24px 40px;color:var(--ca-muted)"
+        id="home-lists-loading"
+      >
+        Loading the lists…
+      </div>
+      <.home_lists
+        :if={@query == "" && is_map(@home)}
+        fights={@home.fights}
+        donors={@home.donors}
+        committees={@home.committees}
+        gifts={@home.gifts}
+        measures={@home.measures}
+      />
+      <div
+        :if={@query == "" && is_nil(@home)}
+        style="padding:24px 40px;color:var(--ca-muted)"
+        id="home-lists-error"
+      >
+        The browse lists did not load. Try again.
+      </div>
+
+      <div style="padding:0 40px" class="max-w-3xl">
+        <div :if={@searching} style="color:var(--ca-muted)" id="search-status">
           Searching…
         </div>
 
-        <div :if={!@searching && @result == {:error, :too_short}} class="text-sm opacity-70">
+        <div :if={!@searching && @result == {:error, :too_short}} style="color:var(--ca-muted)">
           Type at least 3 characters
         </div>
 
@@ -184,7 +230,7 @@ defmodule CalAccessWeb.DonorSearchLive do
           Or add more of the name to narrow it.
         </div>
 
-        <div :if={!@searching && match?({:ok, %{groups: []}}, @result)} class="text-sm opacity-70">
+        <div :if={!@searching && match?({:ok, %{groups: []}}, @result)} style="color:var(--ca-muted)">
           No matches
         </div>
 
@@ -201,22 +247,18 @@ defmodule CalAccessWeb.DonorSearchLive do
             <div>
               <div class="font-semibold">
                 <%= if group.group_id do %>
-                  <.link navigate={~p"/donors/#{group.group_id}"} class="link">{group.namf} {group.naml}</.link>
+                  <.link navigate={~p"/donors/#{group.group_id}"}>{group.namf} {group.naml}</.link>
                 <% else %>
                   {group.namf} {group.naml}
                 <% end %>
-                <span :if={group.ambiguous?} class="text-sm font-normal opacity-70">
+                <span :if={group.ambiguous?} class="text-sm font-normal" style="color:var(--ca-muted)">
                   (same name, may be different people)
                 </span>
               </div>
-              <div class="text-sm opacity-70">
-                <.link :if={group.city} navigate={~p"/donors?city=#{group.city}"} class="link">{group.city}</.link>
+              <div class="text-sm" style="color:var(--ca-muted)">
+                <.link :if={group.city} navigate={~p"/donors?city=#{group.city}"}>{group.city}</.link>
                 <span :if={group.city && group.employer}>&middot;</span>
-                <.link
-                  :if={group.employer}
-                  navigate={~p"/donors?employer=#{group.employer}"}
-                  class="link"
-                >{group.employer}</.link>
+                <.link :if={group.employer} navigate={~p"/donors?employer=#{group.employer}"}>{group.employer}</.link>
               </div>
             </div>
 
@@ -229,26 +271,27 @@ defmodule CalAccessWeb.DonorSearchLive do
                 {money(gift.amount)} on {gift.rcpt_date}
                 <span
                   :if={gift.date_may_be_typo}
-                  class="opacity-70"
+                  style="color:var(--ca-muted)"
                   title="This date falls outside the filing's own reporting period. Shown as filed."
                 >
                   (may be a typo)
                 </span>
-                to <.recipient gift={gift} /> —
-                <.link href={gift.pdf_url} target="_blank" class="link">PDF</.link>
+                to <.recipient gift={gift} /> — <.link href={gift.pdf_url} target="_blank">PDF</.link>
               </li>
             </ul>
 
             <div :if={group.flagged_gifts != []} class="space-y-1">
-              <div class="text-sm font-medium opacity-70">Flagged — not counted above</div>
-              <ul class="list-disc list-inside text-sm space-y-1 opacity-70">
+              <div class="text-sm font-medium" style="color:var(--ca-muted)">
+                Flagged — not counted above
+              </div>
+              <ul class="list-disc list-inside text-sm space-y-1" style="color:var(--ca-muted)">
                 <li :for={gift <- group.flagged_gifts}>
                   {money(gift.amount)} on {gift.rcpt_date}
-                  <span :if={gift.date_may_be_typo} class="opacity-70">
+                  <span :if={gift.date_may_be_typo} style="color:var(--ca-muted)">
                     (may be a typo)
                   </span>
                   to <.recipient gift={gift} /> ({gift.flag_label}) —
-                  <.link href={gift.pdf_url} target="_blank" class="link">PDF</.link>
+                  <.link href={gift.pdf_url} target="_blank">PDF</.link>
                 </li>
               </ul>
             </div>
@@ -257,13 +300,25 @@ defmodule CalAccessWeb.DonorSearchLive do
 
         <div
           :if={!@searching && match?({:ok, %{truncated: true}}, @result)}
-          class="text-sm opacity-70"
+          style="color:var(--ca-muted)"
         >
           More than 50 matches — showing the 50 largest
         </div>
       </div>
+      <div style="height:24px"></div>
     </Layouts.app>
     """
+  end
+
+  @months ~w(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec)
+
+  defp format_date_as_of(nil), do: nil
+
+  defp format_date_as_of(iso) do
+    case Date.from_iso8601(iso) do
+      {:ok, d} -> "#{Enum.at(@months, d.month - 1)} #{d.day}, #{d.year}"
+      _ -> iso
+    end
   end
 
   defp recipient(assigns) do

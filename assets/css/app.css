@@ -129,3 +129,362 @@
   }
   table.table-stack tbody td[data-label=""]::before { content: none; }
 }
+
+/* ===================================================================
+   Design system (prompt 23 + prompt 24 mockups): self-hosted Public
+   Sans, named color variables, and the shared menu/header/tabs/
+   filters/table components every page builds on. Light mode only --
+   dark mode is dropped until every page using this system passes a
+   contrast check (prompt 24, item 6).
+   =================================================================== */
+
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/public-sans-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/public-sans-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/public-sans-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/public-sans-800.woff2") format("woff2");
+}
+
+:root {
+  --ca-navy: #12304F;
+  --ca-blue: #0A5A9C;
+  --ca-blue-dark: #073E6C;
+  --ca-gold: #F0B323;
+  --ca-gold-dark: #C98A14;
+  --ca-text: #1B2733;
+  --ca-muted: #4C5B69;
+  --ca-border: #D5DCE3;
+  --ca-border-strong: #BFC9D3;
+  --ca-bg-soft: #F4F6F8;
+  --ca-bg-hover: #E6EDF4;
+}
+
+.ca-app {
+  font-family: "Public Sans", system-ui, sans-serif;
+  color: var(--ca-text);
+  background: #fff;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.ca-app a { color: var(--ca-blue); }
+.ca-app a:hover { color: var(--ca-blue-dark); }
+
+.ca-bar {
+  margin: 0;
+  padding: 8px 24px;
+  background: var(--ca-gold);
+  color: var(--ca-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ca-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--ca-border);
+}
+.ca-header-logo {
+  color: var(--ca-navy);
+  text-decoration: none;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.ca-header-search {
+  display: flex;
+  flex: 0 1 440px;
+  margin: 0;
+}
+.ca-header-search input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid #6B7A88;
+  border-right: 0;
+  border-radius: 4px 0 0 4px;
+  font: inherit;
+  color: var(--ca-text);
+  background: #fff;
+}
+.ca-header-search button {
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--ca-navy);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ca-menu-toggle {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ca-navy);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ca-navy);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ca-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.ca-nav {
+  flex: 1 0 248px;
+  background: var(--ca-bg-soft);
+  padding: 12px 0 32px;
+  box-sizing: border-box;
+}
+.ca-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 24px;
+  color: var(--ca-text);
+  text-decoration: none;
+  font-size: 16px;
+}
+.ca-nav a:hover { background: var(--ca-bg-hover); }
+.ca-nav a.ca-on {
+  background: var(--ca-navy);
+  color: #fff;
+  font-weight: 700;
+}
+.ca-nav p {
+  margin: 20px 24px 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ca-muted);
+}
+
+.ca-main {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+.ca-footer {
+  background: var(--ca-navy);
+  color: #fff;
+  padding: 32px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px 48px;
+}
+.ca-footer a { color: #fff; }
+.ca-footer p { margin: 0; }
+
+/* Phone nav: a <details> disclosure standing in for the menu button/drawer
+   in the mockup -- no JS needed, same items, same order. */
+@media (max-width: 860px) {
+  .ca-menu-toggle { display: flex; }
+  .ca-nav-desktop-label { display: none; }
+  details.ca-nav-mobile { flex: 1 0 100%; }
+  details.ca-nav-mobile > summary { display: none; }
+  details.ca-nav-mobile[open] .ca-nav { flex: 1 0 100%; }
+  details.ca-nav-mobile:not([open]) .ca-nav { display: none; }
+}
+@media (min-width: 861px) {
+  .ca-menu-toggle { display: none; }
+  details.ca-nav-mobile .ca-nav { display: block !important; }
+}
+
+/* Hero (home page) */
+.ca-hero {
+  position: relative;
+  background: var(--ca-navy);
+  color: #fff;
+  overflow: hidden;
+}
+.ca-hero-inner {
+  position: relative;
+  z-index: 1;
+  padding: 56px 40px 168px;
+  max-width: 820px;
+}
+.ca-hero h1 {
+  margin: 0;
+  font-size: 52px;
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.ca-hero-search {
+  display: flex;
+  max-width: 680px;
+  margin: 0 0 20px;
+}
+.ca-hero-search input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 4px 0 0 4px;
+  font: inherit;
+  font-size: 18px;
+  color: var(--ca-text);
+  background: #fff;
+}
+.ca-hero-search button {
+  height: 56px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--ca-gold);
+  color: var(--ca-text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ca-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.ca-hero-actions a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #fff;
+  border-radius: 4px;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+  background: var(--ca-navy);
+}
+.ca-hero-actions a:hover { background: var(--ca-blue-dark); color: #fff; }
+
+/* Stat strip */
+.ca-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px 32px;
+  margin: 0;
+  padding: 24px 40px;
+  border-bottom: 1px solid var(--ca-border);
+}
+.ca-stats dt { font-size: 15px; color: var(--ca-muted); }
+.ca-stats dd { margin: 0; font-size: 24px; font-weight: 700; }
+
+/* Simple list tables (home page) */
+table.ca-list-table { border-collapse: separate; border-spacing: 0; overflow: clip; width: 100%; font-size: 16px; }
+table.ca-list-table th, table.ca-list-table td { padding: 12px 0; border-bottom: 1px solid var(--ca-border); vertical-align: top; }
+table.ca-list-table tbody tr:last-child th, table.ca-list-table tbody tr:last-child td { border-bottom: 0; }
+
+/* Ballot measure fight cards */
+.ca-fight-card { border: 1px solid var(--ca-border-strong); border-radius: 4px; margin-bottom: 20px; }
+.ca-fight-card h3 {
+  margin: 0; padding: 16px 24px; background: var(--ca-bg-soft);
+  border-bottom: 1px solid var(--ca-border); border-radius: 4px 4px 0 0;
+  font-size: 20px; line-height: 1.35;
+}
+.ca-fight-card-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 40px; padding: 20px 24px 24px; }
+.ca-fight-side { display: flex; flex-direction: column; gap: 14px; }
+.ca-fight-row-head { display: flex; justify-content: space-between; gap: 16px; }
+.ca-fight-meter { margin-top: 6px; height: 10px; }
+.ca-fight-meter.ca-support { background: var(--ca-blue); }
+.ca-fight-meter.ca-oppose { background: var(--ca-gold); }
+
+/* Browse-by tiles */
+.ca-browse-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.ca-browse-grid a {
+  display: flex; align-items: center; min-height: 64px; padding: 0 20px;
+  border: 1px solid var(--ca-blue); border-radius: 4px; font-size: 18px; font-weight: 700; text-decoration: none;
+}
+
+/* Page heading (committee/candidate/etc. detail pages) */
+.ca-breadcrumb { margin: 0 0 20px; font-size: 15px; }
+.ca-page-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px 48px; }
+.ca-page-head h1 {
+  margin: 0; font-size: 40px; line-height: 1.12; font-weight: 800; letter-spacing: -0.015em;
+  color: var(--ca-navy); text-wrap: balance;
+}
+.ca-page-subtitle { margin: 10px 0 0; font-size: 18px; }
+
+/* Pill button groups: cycle picker, type filters */
+.ca-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.ca-pills button, .ca-pills a {
+  min-height: 44px; padding: 0 18px; border: 1px solid #6B7A88; border-radius: 4px;
+  background: #fff; color: var(--ca-text); font: inherit; text-decoration: none; display: inline-flex; align-items: center; cursor: pointer;
+}
+.ca-pills button[aria-pressed="true"], .ca-pills a.ca-on {
+  background: var(--ca-navy); border-color: var(--ca-navy); color: #fff; font-weight: 700;
+}
+
+/* Stat cards (committee summary figures) */
+.ca-page-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 28px 0; }
+.ca-page-stats > div { padding: 16px 20px; background: var(--ca-bg-soft); border-radius: 4px; }
+.ca-page-stats dt { color: var(--ca-muted); }
+.ca-page-stats dd { margin: 0; font-size: 28px; font-weight: 800; color: var(--ca-navy); }
+
+/* View tabs (Overview | Received | Made | Spending | Late | Filings) */
+.ca-views { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--ca-border-strong); }
+.ca-views a {
+  display: flex; align-items: center; min-height: 48px; padding: 0 18px;
+  color: var(--ca-blue); text-decoration: none; font-weight: 600; border-bottom: 4px solid transparent;
+}
+.ca-views a.ca-on { color: var(--ca-navy); border-bottom-color: var(--ca-gold); font-weight: 800; }
+
+/* Data table (committee/candidate/measure itemized rows) */
+.ca-table-wrap { overflow-x: auto; border: 1px solid var(--ca-border-strong); border-radius: 4px; }
+table.ca-data-table { border-collapse: separate; border-spacing: 0; overflow: clip; width: 100%; min-width: 760px; font-size: 16px; }
+table.ca-data-table th, table.ca-data-table td { padding: 13px 16px; border-bottom: 1px solid var(--ca-border); vertical-align: top; text-align: left; }
+table.ca-data-table thead th { background: var(--ca-navy); color: #fff; }
+table.ca-data-table .ca-amount { text-align: right; }
+.ca-csv-link { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; text-decoration: none; }
+.ca-table-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+
+/* Details row: on narrow screens only contributor/date/amount/PDF show in
+   the main row; the rest collapses into a <details> the row opens. */
+.ca-extra-cols { display: none; }
+.ca-row-details { display: none; }
+@media (min-width: 701px) {
+  .ca-extra-cols { display: table-cell; }
+}
+@media (max-width: 700px) {
+  .ca-row-toggle-cell { display: table-cell; }
+  .ca-row-details { display: table-row; }
+  .ca-row-details td { padding: 0 16px 13px; border-bottom: 1px solid var(--ca-border); }
+  .ca-row-details dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
+  .ca-row-details dt { color: var(--ca-muted); }
+  .ca-row-details dd { margin: 0; }
+}
