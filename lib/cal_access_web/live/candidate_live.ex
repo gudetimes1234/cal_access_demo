@@ -108,44 +108,60 @@ defmodule CalAccessWeb.CandidateLive do
         No committee link found for this candidate
       </div>
 
+      <% {recent, older} = Enum.split_with(@c.committees, & &1.has_reports) %>
+
       <div :if={@c.committees != []} class="ca-table-wrap">
+        <.committees_table committees={recent} />
+      </div>
+
+      <details :if={older != []} open={recent == []} style="margin-top:16px">
+        <summary style="cursor:pointer;font-weight:700">
+          Older committees ({length(older)})
+        </summary>
+        <div class="ca-table-wrap" style="margin-top:8px">
+          <.committees_table committees={older} />
+        </div>
+      </details>
+
+      <p :if={@c.committees != []} style="margin-top:10px;color:var(--ca-muted)">
+        Received = itemized gifts we loaded, 2023-2024. Spent = itemized Schedule E payments.
+        Cash = the committee's own latest Form 460 line 16, as of the end of that filing's
+        reporting period. Committees are never added together: they can pass money to each other.
+      </p>
+    </section>
+
+    <section id="candidate-races" style="margin-bottom:28px">
+      <h2 style="margin:0 0 6px;font-size:26px;font-weight:800;color:var(--ca-navy)">Races</h2>
+
+      <p style="margin:0 0 10px;color:var(--ca-muted)">
+        From Form 501 candidate intention statements. The state's export does not say who won or
+        lost.
+      </p>
+
+      <div :if={@c.races == []} style="color:var(--ca-muted)">
+        No Form 501 candidate intention statements on file for this candidate
+      </div>
+
+      <div :if={@c.races != []} class="ca-table-wrap">
         <table class="ca-data-table">
           <thead>
             <tr>
-              <th>Committee</th>
-              <th>Status</th>
-              <th class="ca-amount">Received</th>
-              <th class="ca-amount">Spent</th>
-              <th class="ca-amount">Cash on hand</th>
+              <th>Office</th>
+              <th>District</th>
+              <th>Election</th>
+              <th>Spending limits</th>
             </tr>
           </thead>
           <tbody>
-            <tr :for={com <- @c.committees}>
-              <td><.link navigate={~p"/committees/#{com.filer_id}"}>{com.name}</.link></td>
-              <td>
-                {if com.active, do: "active", else: "terminated"}
-                <span :if={com.session_id}>— session {com.session_id}</span>
-              </td>
-              <td class="ca-amount">{money(com.gift_total)}</td>
-              <td class="ca-amount">{money(com.spent)}</td>
-              <td class="ca-amount">
-                <%= if com.cash do %>
-                  {money(com.cash.amount)}
-                  <div style="color:var(--ca-muted)">{short_date(com.cash.rpt_date)}</div>
-                <% else %>
-                  —
-                <% end %>
-              </td>
+            <tr :for={r <- @c.races}>
+              <td>{title_case(r.office)}</td>
+              <td>{r.district || "—"}</td>
+              <td>{r.election_year} {String.downcase(r.election_type || "")}</td>
+              <td>{accept_limits_label(r.accept_limits)}</td>
             </tr>
           </tbody>
         </table>
       </div>
-
-      <p :if={@c.committees != []} style="margin-top:10px;color:var(--ca-muted)">
-        Received = itemized gifts we loaded, 2023-2024. Spent = itemized Schedule E payments.
-        Cash = the committee's own latest Form 460 line 16. Committees are never added together:
-        they can pass money to each other.
-      </p>
     </section>
 
     <section id="candidate-filings">
@@ -157,7 +173,90 @@ defmodule CalAccessWeb.CandidateLive do
     """
   end
 
+  attr :committees, :list, required: true
+
+  defp committees_table(assigns) do
+    ~H"""
+    <table class="ca-data-table">
+      <thead>
+        <tr>
+          <th>Committee</th>
+          <th>Status</th>
+          <th class="ca-amount">Received</th>
+          <th class="ca-amount">Spent</th>
+          <th class="ca-amount">Cash on hand</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr :for={com <- @committees}>
+          <td><.link navigate={~p"/committees/#{com.filer_id}"}>{com.name}</.link></td>
+          <td>{committee_status_label(com)}</td>
+          <%= if com.has_reports do %>
+            <td class="ca-amount">{money(com.gift_total)}</td>
+            <td class="ca-amount">{money(com.spent)}</td>
+            <td class="ca-amount">
+              <%= if com.cash do %>
+                {money(com.cash.amount)}
+                <div style="color:var(--ca-muted)">{cash_as_of(com.cash)}</div>
+              <% else %>
+                —
+              <% end %>
+            </td>
+          <% else %>
+            <td colspan="3" style="color:var(--ca-muted)">No reports for 2023 to 2024</td>
+          <% end %>
+        </tr>
+      </tbody>
+    </table>
+    """
+  end
+
+  defp committee_status_label(%{status: :active}), do: "Active"
+  defp committee_status_label(%{status: :closed, closed_on: nil}), do: "status not known"
+
+  defp committee_status_label(%{status: :closed, closed_on: closed_on}),
+    do: "Closed #{short_date(closed_on)}"
+
+  defp committee_status_label(_), do: "status not known"
+
+  defp cash_as_of(%{thru_date: thru_date}) when not is_nil(thru_date),
+    do: "as of #{short_date(thru_date)}"
+
+  defp cash_as_of(%{rpt_date: rpt_date}) when not is_nil(rpt_date),
+    do: "filed #{short_date(rpt_date)}"
+
+  defp cash_as_of(_), do: nil
+
+  defp accept_limits_label("Y"), do: "Accepted"
+  defp accept_limits_label("N"), do: "Declined"
+  defp accept_limits_label(_), do: "—"
+
+  defp title_case(nil), do: nil
+
+  defp title_case(text) do
+    text
+    |> String.split(" ")
+    |> Enum.map_join(" ", &String.capitalize/1)
+  end
+
   @missing ["not reported", "N/A"]
+
+  # The most recent race (candidate_races, by election_year/executed_dt)
+  # when one is on file; falls back to the registration-based line
+  # (FILER_TO_FILER_TYPE_CD office/district/party) only when the export
+  # has no Form 501 statements for this candidate.
+  defp candidate_attrs_line(%{races: [latest | _]} = c) do
+    parts =
+      [
+        title_case(latest.office),
+        "#{latest.election_year} #{String.downcase(latest.election_type || "")}",
+        latest.district && "District #{latest.district}",
+        c.party not in @missing && c.party
+      ]
+      |> Enum.filter(& &1)
+
+    Enum.join(parts, " · ") <> " · Filer ID #{c.filer_id}"
+  end
 
   defp candidate_attrs_line(c) do
     parts =

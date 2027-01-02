@@ -28,7 +28,16 @@ defmodule CalAccess.CandidatesTest do
     assert Decimal.equal?(committee.gift_total, Decimal.new("10700.67"))
     # Same numbers the committee page itself shows (committee_live_test.exs).
     assert Decimal.equal?(committee.spent, Decimal.new("1762.95"))
-    assert committee.cash == %{amount: Decimal.new("3766.65"), rpt_date: "2023-08-29"}
+
+    assert committee.cash == %{
+             amount: Decimal.new("3766.65"),
+             rpt_date: "2023-08-29",
+             thru_date: "2023-06-30"
+           }
+
+    assert committee.status == :closed
+    assert committee.closed_on == "2025-09-05"
+    assert committee.has_reports == true
 
     assert c.other_names == []
     assert c.same_name == []

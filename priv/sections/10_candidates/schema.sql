@@ -39,3 +39,23 @@ CREATE TABLE candidate_names (
   name       TEXT NOT NULL,
   effect_dt  TEXT
 );
+
+-- Races (prompt 26 A3): one row per Form 501 candidate intention statement,
+-- latest amendment only. The state's own candidate page also shows whether
+-- the candidate won or lost each primary/general; that result is in no table
+-- of the public export (checked F501_502_CD, FILER_TO_FILER_TYPE_CD,
+-- CVR_CAMPAIGN_DISCLOSURE_CD, FILER_LINKS_CD, LOOKUP_CODES_CD and the
+-- codebook), so it is listed as a gap on /status, never invented.
+DROP TABLE IF EXISTS candidate_races;
+CREATE TABLE candidate_races (
+  id               INTEGER PRIMARY KEY,
+  filer_id         TEXT NOT NULL,     -- canonical filers.filer_id (candidate)
+  filing_id        TEXT NOT NULL,
+  amend_id         INTEGER NOT NULL,  -- the winning (highest) amendment
+  office           TEXT,              -- decoded OFFICE_CD (LOOKUP_CODES 30000), else OFFIC_DSCR as written
+  district         TEXT,              -- decoded DISTRICT_CD (LOOKUP_CODES 17000), NULL when none
+  election_year    TEXT,              -- YR_OF_ELEC as written
+  election_type    TEXT,              -- decoded ELEC_TYPE (LOOKUP_CODES 3000): PRIMARY, GENERAL, ...
+  accept_limits    TEXT,              -- ACCEPT_LIMIT_YN: 'Y', 'N' or NULL (blank on the form)
+  executed_dt      TEXT               -- EXECUTE_DT as ISO date (when the statement was signed)
+);

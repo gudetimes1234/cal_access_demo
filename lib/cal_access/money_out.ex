@@ -284,9 +284,12 @@ defmodule CalAccess.MoneyOut do
 
   @doc """
   The newest `cash_on_hand` row (by `rpt_date`) for `filer_id` or its
-  legacy xref, as `%{amount: Decimal, rpt_date: iso}`, or `nil`. Same
-  two-id pattern as `spending_sum/1` (checked on committee `1457476`:
-  `$3,766.65` as of 2023-08-29 on both).
+  legacy xref, as `%{amount: Decimal, rpt_date: iso, thru_date: iso}`, or
+  `nil`. Same two-id pattern as `spending_sum/1` (checked on committee
+  `1457476`: `$3,766.65` as of 2023-08-29 on both). `thru_date` is the end
+  of the reporting period the balance belongs to -- what a reader should
+  read as "cash as of" -- `rpt_date` is only when the filing itself was
+  filed.
   """
   # Same row `cash_on_hand/2` puts first on the committee page: a committee
   # can file several reports on one day (Castillo filed three on 2025-04-25
@@ -295,15 +298,15 @@ defmodule CalAccess.MoneyOut do
   # showed $8,877.42 for the same committee.
   def latest_cash(filer_id) when is_binary(filer_id) do
     sql = """
-    SELECT ending_cash_cents, rpt_date FROM cash_on_hand
+    SELECT ending_cash_cents, rpt_date, thru_date FROM cash_on_hand
     WHERE filer_id = ? OR filer_id IN (SELECT xref_id FROM filer_xrefs WHERE filer_id = ?)
     ORDER BY rpt_date DESC NULLS LAST, filing_id DESC
     LIMIT 1
     """
 
     case Repo.query!(sql, [filer_id, filer_id]) do
-      %{rows: [[cents, rpt_date]]} ->
-        %{amount: Search.cents_to_decimal(cents), rpt_date: rpt_date}
+      %{rows: [[cents, rpt_date, thru_date]]} ->
+        %{amount: Search.cents_to_decimal(cents), rpt_date: rpt_date, thru_date: thru_date}
 
       _ ->
         nil

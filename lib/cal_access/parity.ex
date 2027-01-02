@@ -64,6 +64,26 @@ defmodule CalAccess.Parity do
               "(received/spent/cash, never summed), same-name candidates kept separate"
           ),
           row(
+            "Candidate page — committee status",
+            "FILERS status + termination date (effect_dt when TERMINATED)",
+            :built,
+            "not candidate_links.active, which only means the link row itself has no end date; " <>
+              "checked on all 10,359 terminated linked committees"
+          ),
+          row(
+            "Candidate page — race history",
+            "F501_502_CD (16,488 statements, 12,055 candidates)",
+            :built,
+            "office, district, election year/type, accept spending limits"
+          ),
+          row(
+            "Candidate page — won or lost each race",
+            "checked F501_502_CD, FILER_TO_FILER_TYPE_CD, CVR_CAMPAIGN_DISCLOSURE_CD, " <>
+              "FILER_LINKS_CD, LOOKUP_CODES_CD",
+            :not_in_export,
+            "listed as a gap, never invented"
+          ),
+          row(
             "Candidate ↔ committee linkage",
             "FILER_LINKS_CD",
             :built,

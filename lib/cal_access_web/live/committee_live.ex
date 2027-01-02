@@ -4,6 +4,7 @@ defmodule CalAccessWeb.CommitteeLive do
   alias CalAccess.Filers
   alias CalAccess.FilingHistory
   alias CalAccess.MoneyOut
+  alias Phoenix.LiveView.JS
   import CalAccessWeb.FilingHistoryComponents
 
   # One view per tab (prompt 23/24): each gets its own address
@@ -225,7 +226,13 @@ defmodule CalAccessWeb.CommitteeLive do
           <dt>Itemized spending</dt><dd>{spending_total(@spending)}</dd>
         </div>
         <div>
-          <dt>Cash on hand, latest filing</dt><dd>{latest_cash(@cash_on_hand)}</dd>
+          <dt>Cash on hand, latest filing</dt>
+          <dd>
+            {latest_cash(@cash_on_hand)}
+            <div :if={cash_as_of(@cash_on_hand)} style="color:var(--ca-muted);font-weight:400">
+              {cash_as_of(@cash_on_hand)}
+            </div>
+          </dd>
         </div>
       </dl>
 
@@ -329,6 +336,18 @@ defmodule CalAccessWeb.CommitteeLive do
   defp latest_cash(%{rows: [latest | _]}), do: money(latest.ending_cash)
   defp latest_cash(_), do: "not reported"
 
+  # "as of" the end of the reporting period the balance belongs to; falls
+  # back to when the filing itself was filed only when `thru_date` is
+  # missing. Same rule as the candidate page (docs/rules.md "Candidate
+  # committee status and races").
+  defp cash_as_of(%{rows: [%{thru_date: thru_date} | _]}) when not is_nil(thru_date),
+    do: "as of #{short_date(thru_date)}"
+
+  defp cash_as_of(%{rows: [%{rpt_date: rpt_date} | _]}) when not is_nil(rpt_date),
+    do: "filed #{short_date(rpt_date)}"
+
+  defp cash_as_of(_), do: nil
+
   defp render_received(assigns) do
     ~H"""
     <section style="padding-top:20px" id="committee-gifts">
@@ -367,7 +386,12 @@ defmodule CalAccessWeb.CommitteeLive do
             </tr>
           </thead>
           <tbody>
-            <.gift_row :for={g <- @c.gifts.clean} gift={g} />
+            <.gift_row
+              :for={{g, idx} <- Enum.with_index(@c.gifts.clean)}
+              gift={g}
+              idx={idx}
+              kind="clean"
+            />
           </tbody>
         </table>
       </div>
@@ -377,7 +401,13 @@ defmodule CalAccessWeb.CommitteeLive do
         <div class="ca-table-wrap" style="margin-top:8px">
           <table class="ca-data-table">
             <tbody>
-              <.gift_row :for={g <- @c.gifts.flagged} gift={g} flagged />
+              <.gift_row
+                :for={{g, idx} <- Enum.with_index(@c.gifts.flagged)}
+                gift={g}
+                idx={idx}
+                kind="flagged"
+                flagged
+              />
             </tbody>
           </table>
         </div>
@@ -395,8 +425,12 @@ defmodule CalAccessWeb.CommitteeLive do
 
   attr :gift, :map, required: true
   attr :flagged, :boolean, default: false
+  attr :idx, :integer, required: true
+  attr :kind, :string, required: true
 
   defp gift_row(assigns) do
+    assigns = assign(assigns, :details_id, "gift-details-#{assigns.kind}-#{assigns.idx}")
+
     ~H"""
     <tr>
       <td>
@@ -417,9 +451,25 @@ defmodule CalAccessWeb.CommitteeLive do
       <td class="ca-wide-cols" style="white-space:nowrap">{short_date(@gift.filed_date)}</td>
       <td class="ca-wide-cols">{@gift.tran_id}</td>
       <td class="ca-wide-cols"><.contributor_id gift={@gift} /></td>
-      <td style="white-space:nowrap"><.link href={@gift.pdf_url} target="_blank">See PDF</.link></td>
+      <td style="white-space:nowrap">
+        <.link href={@gift.pdf_url} target="_blank">See PDF</.link>
+        <span class="ca-row-details">
+          <button
+            type="button"
+            class="ca-button-secondary"
+            aria-expanded="false"
+            aria-controls={@details_id}
+            phx-click={
+              JS.toggle(to: "##{@details_id}")
+              |> JS.toggle_attribute({"aria-expanded", "true", "false"})
+            }
+          >
+            Details
+          </button>
+        </span>
+      </td>
     </tr>
-    <tr class="ca-row-details">
+    <tr class="ca-row-details" id={@details_id} hidden style="display:none">
       <td colspan="10">
         <dl>
           <dt class="ca-d-extra">Type</dt><dd class="ca-d-extra">{@gift.type_label}</dd>

@@ -51,11 +51,16 @@ defmodule CalAccess.Candidates do
 
   @doc """
   Returns `{:ok, %{filer_id, name, office, party, district, session_id,
-  other_names: [...], same_name: [...], committees: [...]}}`, or
-  `{:error, :not_found}`.
+  other_names: [...], same_name: [...], committees: [...], races: [...]}}`,
+  or `{:error, :not_found}`.
 
   Each committee map: `filer_id, name, link_type, link_desc, active,
-  session_id, effect_dt, termination_dt, gift_total, spent, cash`.
+  session_id, effect_dt, termination_dt, status, closed_on, has_reports,
+  gift_total, spent, cash`. `status` is `:active`, `:closed` or `:unknown`
+  and `closed_on` the ISO closing date when known -- see docs/rules.md
+  "Candidate committee status and races": `candidate_links.active` only
+  means the link has no end date, so committee status comes from the
+  committee's own `filers.status`/`effect_dt`, not that flag.
   """
   def get(filer_id) when is_binary(filer_id) do
     canonical = FilerRegistry.resolve(filer_id)
@@ -104,7 +109,8 @@ defmodule CalAccess.Candidates do
       session_id: attrs.session_id,
       other_names: other_names(filer_id),
       same_name: same_name_candidates(filer_id, filer.display_name),
-      committees: committees(filer_id)
+      committees: committees(filer_id),
+      races: races(filer_id)
     }
   end
 
@@ -179,19 +185,22 @@ defmodule CalAccess.Candidates do
     SELECT committee_filer_id, link_type, active, session_id, effect_dt, termination_dt
     FROM candidate_links
     WHERE candidate_filer_id = ?
-    ORDER BY active DESC, session_id DESC NULLS LAST, committee_filer_id
+    ORDER BY committee_filer_id
     """
 
     %{rows: rows} = Repo.query!(sql, [candidate_filer_id])
 
-    Enum.map(rows, fn [
-                        committee_filer_id,
-                        link_type,
-                        active,
-                        session_id,
-                        effect_dt,
-                        termination_dt
-                      ] ->
+    rows
+    |> Enum.map(fn [
+                     committee_filer_id,
+                     link_type,
+                     active,
+                     session_id,
+                     effect_dt,
+                     termination_dt
+                   ] ->
+      {status, closed_on} = committee_status(committee_filer_id)
+
       %{
         filer_id: committee_link_filer_id(committee_filer_id),
         name: FilerRegistry.name(committee_filer_id) || "unresolved filer #{committee_filer_id}",
@@ -201,9 +210,73 @@ defmodule CalAccess.Candidates do
         session_id: session_id,
         effect_dt: effect_dt,
         termination_dt: termination_dt,
+        status: status,
+        closed_on: closed_on,
+        has_reports: has_reports?(committee_filer_id),
         gift_total: gift_total(committee_filer_id),
         spent: MoneyOut.spending_sum(committee_filer_id),
         cash: MoneyOut.latest_cash(committee_filer_id)
+      }
+    end)
+    |> Enum.sort_by(fn c ->
+      {if(c.has_reports, do: 0, else: 1), -Decimal.to_float(c.gift_total)}
+    end)
+  end
+
+  # Committee status comes from the committee's own `filers.status` /
+  # `effect_dt` -- never `candidate_links.active`, which only means the
+  # *link* row has no `termination_dt` (a candidate can keep a link row
+  # open years after the committee itself closed). See docs/rules.md
+  # "Candidate committee status and races". `effect_dt` checked to equal
+  # the committee's own termination date on all 10,359 terminated linked
+  # committees.
+  defp committee_status(committee_filer_id) do
+    sql = "SELECT status, effect_dt FROM filers WHERE filer_id = ?"
+
+    case Repo.query!(sql, [committee_filer_id]) do
+      %{rows: [["ACTIVE", _effect_dt]]} -> {:active, nil}
+      %{rows: [["TERMINATED", effect_dt]]} -> {:closed, effect_dt}
+      _ -> {:unknown, nil}
+    end
+  end
+
+  # Whether this committee filed anything at all for the loaded 2023-2024
+  # window -- distinct from filing zero dollars. Same two-id pattern as
+  # `gift_total/1` and `MoneyOut.spending_sum/1`.
+  defp has_reports?(committee_filer_id) do
+    sql = """
+    SELECT count(*) FROM filings
+    WHERE filer_id = ? OR filer_id IN (SELECT xref_id FROM filer_xrefs WHERE filer_id = ?)
+    """
+
+    %{rows: [[count]]} = Repo.query!(sql, [committee_filer_id, committee_filer_id])
+    count > 0
+  end
+
+  @doc """
+  Race history for `candidate_filer_id` from `candidate_races` (Form 501
+  candidate intention statements), newest election first: `office,
+  district, election_year, election_type, accept_limits`. Who won or lost
+  each race is in no table of the export -- see docs/rules.md "Candidate
+  committee status and races" and the gap listed on `/status`.
+  """
+  def races(candidate_filer_id) when is_binary(candidate_filer_id) do
+    sql = """
+    SELECT office, district, election_year, election_type, accept_limits
+    FROM candidate_races
+    WHERE filer_id = ?
+    ORDER BY election_year DESC, executed_dt DESC
+    """
+
+    %{rows: rows} = Repo.query!(sql, [candidate_filer_id])
+
+    Enum.map(rows, fn [office, district, election_year, election_type, accept_limits] ->
+      %{
+        office: office,
+        district: district,
+        election_year: election_year,
+        election_type: election_type,
+        accept_limits: accept_limits
       }
     end)
   end

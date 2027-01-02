@@ -55,8 +55,10 @@ defmodule CalAccessWeb.BallotMeasuresLive do
   def render(%{live_action: :show} = assigns) do
     ~H"""
     <Layouts.app flash={@flash} nav={:measures} full_width>
-      <main style="padding:28px 40px 56px;max-width:980px" id="measure-page">
-        <div :if={@failed} class="text-sm" id="measure-error">This page did not load. Try again.</div>
+      <main style="padding:28px 40px 56px;max-width:1180px" id="measure-page">
+        <div :if={@failed} class="ca-notice" id="measure-error">
+          This page did not load. Try again.
+        </div>
         <div :if={!@failed && is_nil(@measure)} id="measure-not-found">
           <h1 style="font-size:26px;font-weight:800;color:var(--ca-navy)">No measure found</h1>
           <p style="color:var(--ca-muted)">
@@ -65,47 +67,64 @@ defmodule CalAccessWeb.BallotMeasuresLive do
         </div>
 
         <%= if @measure do %>
-          <div>
-            <p class="ca-breadcrumb">
-              <.link navigate={~p"/"}>Home</.link> / <.link navigate={~p"/measures"}>Measures</.link>
-            </p>
-            <h1 style="margin:0;font-size:30px;font-weight:800;color:var(--ca-navy)">
-              {@measure.label}<span :if={@measure.kind != "prop"}> · {@measure.place}</span>
-            </h1>
-            <p :if={@measure.official_title} class="text-lg" id="measure-title">
-              {@measure.official_title}
-            </p>
-            <p class="text-sm opacity-70">
-              <span :if={@measure.election}>Election {@measure.election}.</span>
-              <a
-                :if={@measure.guide_url}
-                href={@measure.guide_url}
-                target="_blank"
-                rel="noopener"
-                class="link"
-              >
-                Official voter guide
-              </a>
-              <span :if={@measure.kind != "prop"}>Local measure; no official title on file.</span>
-            </p>
-            <p class="text-sm opacity-70">
-              Each committee's number is the itemized gifts we loaded, 2023-2024. Neither side is added up:
-              money moves between these committees, so a sum would count it twice. Not yet checked against
-              official filings.
-            </p>
+          <p class="ca-breadcrumb">
+            <.link navigate={~p"/"}>Home</.link>
+            / <.link navigate={~p"/measures"}>Ballot measures</.link>
+            / {@measure.label}<span :if={@measure.kind != "prop"}> · {@measure.place}</span>
+          </p>
+
+          <div class="ca-page-head">
+            <div style="flex:1 1 440px">
+              <h1 id="measure-name">
+                {@measure.label}<span :if={@measure.kind != "prop"}> · {@measure.place}</span>
+              </h1>
+              <p :if={@measure.official_title} class="ca-page-subtitle" id="measure-title">
+                {@measure.official_title}
+              </p>
+              <p :if={!@measure.official_title && @measure.kind != "prop"} class="ca-page-subtitle">
+                Local measure; no official title on file.
+              </p>
+              <p style="margin:8px 0 0;color:var(--ca-muted)">
+                <span :if={@measure.election}>Election {@measure.election}.</span>
+                <a :if={@measure.guide_url} href={@measure.guide_url} target="_blank" rel="noopener">
+                  Official voter guide
+                </a>
+              </p>
+            </div>
+            <div style="flex:0 0 auto">
+              <p style="margin:0 0 8px;font-weight:700">Election cycle</p>
+              <div class="ca-pills">
+                <button type="button" aria-pressed="true">2023 to 2024</button>
+              </div>
+            </div>
           </div>
 
-          <div class="grid md:grid-cols-2 gap-6" id="measure-sides">
-            <.side title="Support" committees={@measure.sides.support} id="measure-support" />
-            <.side title="Oppose" committees={@measure.sides.oppose} id="measure-oppose" />
-          </div>
-          <div :if={@measure.sides.unstated != []} id="measure-unstated">
-            <.side
-              title="Stance not stated"
-              committees={@measure.sides.unstated}
-              id="measure-unstated-list"
-            />
-          </div>
+          <dl class="ca-page-stats">
+            <div>
+              <dt>Committees in support</dt><dd>{length(@measure.sides.support)}</dd>
+            </div>
+            <div>
+              <dt>Committees opposed</dt><dd>{length(@measure.sides.oppose)}</dd>
+            </div>
+            <div :if={@measure.sides.unstated != []}>
+              <dt>Stance not stated</dt><dd>{length(@measure.sides.unstated)}</dd>
+            </div>
+          </dl>
+
+          <p class="ca-notice" style="margin:0 0 24px">
+            Each committee's number is the itemized gifts we loaded, 2023-2024. Neither side is added up:
+            money moves between these committees, so a sum would count it twice. Not yet checked against
+            official filings.
+          </p>
+
+          <.side title="Support" committees={@measure.sides.support} id="measure-support" />
+          <.side title="Oppose" committees={@measure.sides.oppose} id="measure-oppose" />
+          <.side
+            :if={@measure.sides.unstated != []}
+            title="Stance not stated"
+            committees={@measure.sides.unstated}
+            id="measure-unstated"
+          />
         <% end %>
       </main>
     </Layouts.app>
@@ -115,7 +134,7 @@ defmodule CalAccessWeb.BallotMeasuresLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} nav={:measures} full_width>
-      <main style="padding:28px 40px 56px;max-width:980px" id="ballot-measures-page">
+      <main style="padding:28px 40px 56px;max-width:1180px" id="ballot-measures-page">
         <div>
           <h1 style="margin:0 0 6px;font-size:30px;font-weight:800;color:var(--ca-navy)">
             Ballot measures
@@ -127,27 +146,29 @@ defmodule CalAccessWeb.BallotMeasuresLive do
           </p>
         </div>
 
-        <div :if={@failed} class="alert alert-error text-sm" id="ballot-measures-error">
+        <div :if={@failed} class="ca-notice" id="ballot-measures-error">
           The measure list did not load. Try again.
         </div>
 
-        <div :if={@counts} class="text-sm opacity-70" id="ballot-measures-counts">
+        <div :if={@counts} style="color:var(--ca-muted);margin:0 0 24px" id="ballot-measures-counts">
           {plural(@counts.groups, "grouped measure")} · {plural(@counts.other, "link")} listed as written · {plural(
             @counts.hard_to_decide,
             "link"
           )} marked for a human to look at
         </div>
 
-        <section :if={@props != []} class="space-y-3" id="ballot-measures-props">
-          <h2 class="text-lg font-semibold">Statewide propositions</h2>
-          <ul class="space-y-2">
-            <li :for={m <- @props} class="border rounded p-3" id={"measure-" <> key_id(m.key)}>
-              <div class="font-medium">
-                <.link navigate={~p"/measures/#{m.key}"} class="link">{m.label}</.link>
-                <span class="opacity-70 text-sm">· election {m.election}</span>
+        <section :if={@props != []} style="margin:0 0 32px" id="ballot-measures-props">
+          <h2 style="margin:0 0 12px;font-size:22px;font-weight:800;color:var(--ca-navy)">
+            Statewide propositions
+          </h2>
+          <ul class="ca-card-list">
+            <li :for={m <- @props} id={"measure-" <> key_id(m.key)}>
+              <div style="font-weight:700">
+                <.link navigate={~p"/measures/#{m.key}"}>{m.label}</.link>
+                <span style="color:var(--ca-muted);font-weight:400">· election {m.election}</span>
               </div>
-              <div class="text-sm">{m.official_title}</div>
-              <div class="text-sm opacity-70">
+              <div>{m.official_title}</div>
+              <div style="color:var(--ca-muted)">
                 {plural(m.support_n, "committee")} in support · {plural(m.oppose_n, "committee")} opposed<span :if={
                   m.unstated_n > 0
                 }> · {m.unstated_n} stance not stated</span>
@@ -156,40 +177,42 @@ defmodule CalAccessWeb.BallotMeasuresLive do
           </ul>
         </section>
 
-        <section :if={@local != []} class="space-y-3" id="ballot-measures-grouped">
-          <h2 class="text-lg font-semibold">Local measures</h2>
-          <ul class="space-y-2">
-            <li :for={m <- @local} class="border rounded p-3" id={"measure-" <> key_id(m.key)}>
-              <div class="font-medium">
-                <.link navigate={~p"/measures/#{m.key}"} class="link">{m.label} · {m.place}</.link>
-                <span class="opacity-70 text-sm">· election {m.election}</span>
+        <section :if={@local != []} style="margin:0 0 32px" id="ballot-measures-grouped">
+          <h2 style="margin:0 0 12px;font-size:22px;font-weight:800;color:var(--ca-navy)">
+            Local measures
+          </h2>
+          <ul class="ca-card-list">
+            <li :for={m <- @local} id={"measure-" <> key_id(m.key)}>
+              <div style="font-weight:700">
+                <.link navigate={~p"/measures/#{m.key}"}>{m.label} · {m.place}</.link>
+                <span style="color:var(--ca-muted);font-weight:400">· election {m.election}</span>
               </div>
-              <div class="text-sm opacity-70">
+              <div style="color:var(--ca-muted)">
                 {plural(m.support_n, "committee")} in support · {plural(m.oppose_n, "committee")} opposed
               </div>
             </li>
           </ul>
         </section>
 
-        <section class="space-y-3" id="ballot-measures-other">
-          <h2 class="text-lg font-semibold">Other measures, as written</h2>
-          <div :if={@other == [] && !@failed} class="text-sm opacity-70">None.</div>
-          <ul class="text-sm space-y-2">
-            <li :for={o <- @other} class="border-b pb-2">
+        <section style="margin:0 0 32px" id="ballot-measures-other">
+          <h2 style="margin:0 0 12px;font-size:22px;font-weight:800;color:var(--ca-navy)">
+            Other measures, as written
+          </h2>
+          <div :if={@other == [] && !@failed} style="color:var(--ca-muted)">None.</div>
+          <ul class="ca-card-list">
+            <li :for={o <- @other}>
               <div>
                 <span :if={o.number}>No. {o.number} · </span>
                 <span :if={o.name_as_written}>“{o.name_as_written}”</span>
-                <span :if={!o.name_as_written} class="opacity-70">(no name given)</span>
+                <span :if={!o.name_as_written} style="color:var(--ca-muted)">(no name given)</span>
                 <span :if={o.place}> · {o.place}</span>
                 <span :if={o.election}> · election {o.election}</span>
-                <span :if={!o.election} class="opacity-70"> · election not given</span>
+                <span :if={!o.election} style="color:var(--ca-muted)"> · election not given</span>
               </div>
               <div>
-                <.link navigate={~p"/committees/#{o.filer_id}"} class="link" title={o.name}>{shorten(
-                  o.name
-                )}</.link>
+                <.link navigate={~p"/committees/#{o.filer_id}"} title={o.name}>{shorten(o.name)}</.link>
                 — {o.stance}
-                <span :if={o.hard_to_decide} class="opacity-70">· {o.hard_to_decide}</span>
+                <span :if={o.hard_to_decide} style="color:var(--ca-muted)">· {o.hard_to_decide}</span>
               </div>
             </li>
           </ul>
@@ -205,32 +228,47 @@ defmodule CalAccessWeb.BallotMeasuresLive do
 
   defp side(assigns) do
     ~H"""
-    <section class="space-y-3" id={@id}>
-      <h2 class="text-lg font-semibold">
+    <section id={@id} style="margin:0 0 32px">
+      <h2 style="margin:0 0 4px;font-size:22px;font-weight:800;color:var(--ca-navy)">
         {@title}
-        <span class="text-sm font-normal opacity-70">· {plural(length(@committees), "committee")}</span>
+        <span style="font-size:16px;font-weight:400;color:var(--ca-muted)">
+          · {plural(length(@committees), "committee")}
+        </span>
       </h2>
-      <div :if={@committees == []} class="text-sm opacity-70">No committee on file.</div>
-      <div :for={c <- @committees} class="border rounded p-3 space-y-1 text-sm">
-        <div class="font-medium">
-          <.link navigate={~p"/committees/#{c.filer_id}"} class="link" title={c.name}>{shorten(c.name)}</.link>
-        </div>
-        <div>
-          Received {money(c.received)}
-          <span class="opacity-70">· {plural(c.gifts, "itemized gift")}</span>
-        </div>
-        <div :if={c.source == "committee name"} class="opacity-70">
-          Linked by its own name only; its cover pages name no measure.
-        </div>
-        <div :if={c.top_donors != []}>
-          <div class="opacity-70">Biggest donors</div>
-          <ul class="list-disc list-inside">
-            <li :for={d <- c.top_donors}>
-              <.link navigate={~p"/donors/#{d.group_id}"} class="link">{d.name}</.link>
-              <span :if={d.city} class="opacity-70">· {d.city}</span> · {money(d.total)}
-            </li>
-          </ul>
-        </div>
+      <p :if={@committees == []} style="color:var(--ca-muted)">No committee on file.</p>
+      <div :if={@committees != []} class="ca-table-wrap" style="margin-top:12px">
+        <table class="ca-data-table">
+          <thead>
+            <tr>
+              <th>Committee</th>
+              <th class="ca-extra-cols">Biggest donors</th>
+              <th class="ca-amount">Itemized gifts received</th>
+              <th class="ca-amount">Gifts</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr :for={c <- @committees}>
+              <td>
+                <.link navigate={~p"/committees/#{c.filer_id}"} title={c.name}>{shorten(c.name)}</.link>
+                <div :if={c.source == "committee name"} style="color:var(--ca-muted);font-size:14px">
+                  Linked by its own name only; its cover pages name no measure.
+                </div>
+              </td>
+              <td class="ca-extra-cols">
+                <span :if={c.top_donors == []} style="color:var(--ca-muted)">—</span>
+                <ul :if={c.top_donors != []} style="margin:0;padding-left:18px">
+                  <li :for={d <- c.top_donors}>
+                    <.link navigate={~p"/donors/#{d.group_id}"}>{d.name}</.link>
+                    <span :if={d.city} style="color:var(--ca-muted)">· {d.city}</span>
+                    · {money(d.total)}
+                  </li>
+                </ul>
+              </td>
+              <td class="ca-amount">{money(c.received)}</td>
+              <td class="ca-amount">{c.gifts}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </section>
     """

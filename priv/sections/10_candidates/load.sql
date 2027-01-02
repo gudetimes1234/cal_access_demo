@@ -100,3 +100,31 @@ FROM links_typed
 WHERE (a_type = 'CANDIDATE/OFFICEHOLDER' AND b_type IS NOT NULL AND b_type <> 'CANDIDATE/OFFICEHOLDER')
    OR (b_type = 'CANDIDATE/OFFICEHOLDER' AND a_type IS NOT NULL AND a_type <> 'CANDIDATE/OFFICEHOLDER')
 ORDER BY 1, 2;
+
+-- ===================== candidate_races: Form 501 statements =====================
+-- Rule (docs/rules.md, "Candidate races"): F501_502_CD has one row per
+-- amendment; the highest AMEND_ID of a FILING_ID wins (same as every other
+-- filing table here). FILER_ID is resolved through filer_xrefs like all
+-- filer ids. Codes decode through LOOKUP_CODES_CD; a code with no lookup row
+-- falls back to the description typed on the form (OFFIC_DSCR) or NULL.
+CREATE OR REPLACE TEMP TABLE f501 AS
+SELECT trim(FILING_ID) AS filing_id, try_cast(AMEND_ID AS INTEGER) AS amend_id,
+       trim(FILER_ID) AS raw_filer_id, trim(OFFICE_CD) AS office_cd, nullif(trim(OFFIC_DSCR), '') AS offic_dscr,
+       trim(DISTRICT_CD) AS district_cd, nullif(trim(YR_OF_ELEC), '') AS election_year,
+       trim(ELEC_TYPE) AS elec_type, nullif(upper(trim(ACCEPT_LIMIT_YN)), '') AS accept_limits,
+       try_strptime(trim(EXECUTE_DT), '%m/%d/%Y %I:%M:%S %p')::DATE AS executed_dt
+FROM read_parquet(getvariable('parquet_dir') || '/f501_502_cd.parquet')
+WHERE trim(FORM_TYPE) = 'F501' AND nullif(trim(FILER_ID), '') IS NOT NULL;
+
+INSERT INTO sq.candidate_races (filer_id, filing_id, amend_id, office, district, election_year, election_type, accept_limits, executed_dt)
+SELECT coalesce((SELECT x.filer_id FROM sq.filer_xrefs x WHERE x.xref_id = f.raw_filer_id), f.raw_filer_id),
+       f.filing_id, f.amend_id,
+       coalesce((SELECT code_desc FROM lookup WHERE code_type = '30000' AND code_id = f.office_cd), f.offic_dscr),
+       (SELECT code_desc FROM lookup WHERE code_type = '17000' AND code_id = f.district_cd),
+       f.election_year,
+       (SELECT code_desc FROM lookup WHERE code_type = '3000' AND code_id = f.elec_type),
+       CASE WHEN f.accept_limits IN ('Y', 'N') THEN f.accept_limits END,
+       strftime(f.executed_dt, '%Y-%m-%d')
+FROM f501 f
+WHERE f.amend_id = (SELECT max(g.amend_id) FROM f501 g WHERE g.filing_id = f.filing_id)
+ORDER BY 1, f.election_year, f.executed_dt;

@@ -188,6 +188,31 @@ not duplicated here.
   descending, then the gaps `N/A`/`not reported` last, always labeled as
   what the state's own code table vs. a missing code means.
 
+## Candidate committee status and races — 2027-01-02
+
+- **Committee status comes from the committee's own `filers.status` /
+  `effect_dt`, never `candidate_links.active`.** `active` only means the
+  link row itself has no `TERMINATION_DT` — a candidate can keep a link
+  row open for years after the committee closed (e.g. Ma for Supervisor,
+  filer `1238185`, closed 2006-03-22 but still shown "active" under the
+  old rule). `filers.status` is `'ACTIVE'` or `'TERMINATED'`; when
+  `'TERMINATED'`, `effect_dt` is the closing date — checked on all 10,359
+  terminated linked committees, where it equals the
+  `FILER_TO_FILER_TYPE_CD` termination date in 100% of cases. Anything
+  else (other status value, or no `filers` row) shows "status not known",
+  never a guess.
+- **No reports vs. $0.00:** a committee with zero rows in `filings` for
+  the loaded 2023–2024 window shows "No reports for 2023 to 2024", not
+  "$0.00" — the two mean different things (no filing found vs. a filing
+  that reported zero) and conflating them overstates what we checked.
+- **Races** (`candidate_races`, from `F501_502_CD`, the latest amendment
+  per statement): office, district, election year/type, and whether the
+  candidate accepted voluntary spending limits. Who won or lost each race
+  is in no table of the public export — checked `F501_502_CD`,
+  `FILER_TO_FILER_TYPE_CD`, `CVR_CAMPAIGN_DISCLOSURE_CD`,
+  `FILER_LINKS_CD`, `LOOKUP_CODES_CD` and the codebook — so it is listed
+  as a gap on `/status`, never invented.
+
 ## Late filings — built 2026-12-31
 
 - **Tables:** `S497_CD` (late contributions received/made, 1,444,557

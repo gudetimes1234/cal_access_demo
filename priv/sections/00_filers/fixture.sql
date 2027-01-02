@@ -21,3 +21,16 @@ INSERT INTO filers (filer_id, filer_type, status, naml, namf, display_name, effe
   ('1325100', 'CANDIDATE/OFFICEHOLDER', 'ACTIVE', 'ESPANA', 'ANNA', 'ANNA ESPANA', '2022-02-04', 12),
   ('1004722', 'CANDIDATE/OFFICEHOLDER', 'TERMINATED', 'MILLER', 'ADDIE', 'ADDIE MILLER', '1995-06-05', 1),
   ('1005553', 'CANDIDATE/OFFICEHOLDER', 'TERMINATED', 'MILLER', 'ADDIE', 'ADDIE MILLER', '1998-04-04', 1);
+
+-- Candidate committee status + races fixtures (prompt 26, part A),
+-- real rows checked against the state's site: Fiona Ma (1261661), Phil
+-- Ting (1343138), Leticia Castillo (1445896, already above).
+INSERT INTO filers (filer_id, filer_type, status, naml, namf, display_name, effect_dt, name_rows) VALUES
+  ('1261661', 'CANDIDATE/OFFICEHOLDER', 'ACTIVE', 'MA', 'FIONA', 'FIONA MA', '2025-01-01', 1),
+  ('1343138', 'CANDIDATE/OFFICEHOLDER', 'ACTIVE', 'TING', 'PHIL', 'PHIL TING', '2026-08-28', 1);
+INSERT INTO filers (filer_id, filer_type, status, naml, display_name, effect_dt, name_rows) VALUES
+  ('1238185', 'RECIPIENT COMMITTEE', 'TERMINATED', 'MA FOR SUPERVISOR, FIONA', 'MA FOR SUPERVISOR, FIONA', '2006-03-22', 1),
+  ('1393484', 'RECIPIENT COMMITTEE', 'TERMINATED', 'TING FOR ASSEMBLY 2018; PHIL', 'TING FOR ASSEMBLY 2018; PHIL', '2019-03-26', 1),
+  ('1278393', 'RECIPIENT COMMITTEE', 'TERMINATED', 'TING FOR ASSESSOR 2010, PHIL', 'TING FOR ASSESSOR 2010, PHIL', '2013-12-23', 1),
+  ('1316861', 'RECIPIENT COMMITTEE', 'TERMINATED', 'TING FOR ASSESSOR 2010, PHIL', 'TING FOR ASSESSOR 2010, PHIL', '2013-12-23', 1),
+  ('1444108', 'RECIPIENT COMMITTEE', 'TERMINATED', 'TING FOR TREASURER 2026; PHIL', 'TING FOR TREASURER 2026; PHIL', '2026-09-11', 1);

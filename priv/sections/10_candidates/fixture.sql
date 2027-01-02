@@ -32,3 +32,27 @@ INSERT INTO candidate_names (filer_id, name, effect_dt) VALUES
 INSERT INTO candidates (filer_id, office, party, district, session_id, effect_dt) VALUES
   ('1004722', 'SECRETARY OF STATE', 'N/A', 'N/A', '1995', '1995-06-05'),
   ('1005553', 'STATE SENATE', 'DEMOCRATIC', '20', '1997', '1998-04-04');
+
+-- Candidate committee status + races fixtures (prompt 26, part A): Fiona
+-- Ma (1261661) controls committee 1238185, closed 2006-03-22, no filings
+-- loaded for 2023-2024. Phil Ting (1343138) controls 4 committees, all
+-- closed, including both Assessor-2010 filer ids (1278393, 1316861) --
+-- real rows checked against the state's site. No `candidates` row for
+-- either: both have a race on file, so the race line takes over and the
+-- registration fallback line is never used; adding one here would also
+-- perturb the statewide-office fixture used by CalAccess.ExploreTest.
+INSERT INTO candidate_links (candidate_filer_id, committee_filer_id, session_id, link_type, active, effect_dt, termination_dt) VALUES
+  ('1261661', '1238185', '2005', '12011', 0, '2005-01-01', '2006-03-22'),
+  ('1343138', '1393484', '2017', '12011', 0, '2017-01-01', '2019-03-26'),
+  ('1343138', '1278393', '2009', '12011', 0, '2009-01-01', '2013-12-23'),
+  ('1343138', '1316861', '2011', '12011', 0, '2011-01-01', '2013-12-23'),
+  ('1343138', '1444108', '2021', '12011', 0, '2021-01-01', '2026-09-11');
+
+-- Real Form 501 rows, checked against the state's site (prompt 26):
+-- Ma has 2 of her 9 real races loaded here, Castillo all 3 of hers.
+INSERT INTO candidate_races (filer_id, filing_id, amend_id, office, district, election_year, election_type, accept_limits, executed_dt) VALUES
+  ('1261661', '9000001', 0, 'LIEUTENANT GOVERNOR', NULL, '2026', 'PRIMARY', 'Y', '2023-01-04'),
+  ('1261661', '9000002', 0, 'TREASURER', NULL, '2022', 'PRIMARY', 'Y', '2018-11-15'),
+  ('1445896', '9000003', 0, 'ASSEMBLY', '58', '2022', 'PRIMARY', 'N', '2022-03-05'),
+  ('1445896', '9000004', 1, 'ASSEMBLY', '58', '2024', 'PRIMARY', 'Y', '2023-12-04'),
+  ('1445896', '9000005', 0, 'ASSEMBLY', '58', '2026', 'PRIMARY', 'Y', '2024-12-06');
