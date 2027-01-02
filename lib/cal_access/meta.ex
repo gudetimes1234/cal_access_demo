@@ -47,15 +47,39 @@ defmodule CalAccess.Meta do
     %{gifts: gift_count(), match_rate: "99.95%"}
   end
 
+  # The clean gift count. Read from the build's own `meta` rows (three
+  # primary-key lookups) instead of counting 1.1M rows: on a freshly booted
+  # machine that count scanned a cold index for more than 5 s on every first
+  # page load and held a pool connection while visitors queued (prompt 25,
+  # part A6). The two flags never overlap (checked on the built file), so
+  # loaded - unmatched - duplicates is the same number the scan gave:
+  # 1,147,591 - 304 - 0 = 1,147,287. Falls back to the scan if a meta row
+  # is missing (an older file).
   defp gift_count do
     cached(:gift_count, fn ->
-      %{rows: [[n]]} =
+      %{rows: rows} =
         Repo.query!(
-          "SELECT count(*) FROM contributions WHERE unmatched_496_in_period = 0 AND possible_duplicate_496 = 0",
+          "SELECT key, value FROM meta WHERE key IN ('rcpt_rows_loaded', 'rcpt_unmatched_496_in_period_count', 'rcpt_possible_duplicate_496_count')",
           []
         )
 
-      n
+      case Map.new(rows, fn [k, v] -> {k, v} end) do
+        %{
+          "rcpt_rows_loaded" => loaded,
+          "rcpt_unmatched_496_in_period_count" => unmatched,
+          "rcpt_possible_duplicate_496_count" => dups
+        } ->
+          String.to_integer(loaded) - String.to_integer(unmatched) - String.to_integer(dups)
+
+        _ ->
+          %{rows: [[n]]} =
+            Repo.query!(
+              "SELECT count(*) FROM contributions WHERE unmatched_496_in_period = 0 AND possible_duplicate_496 = 0",
+              []
+            )
+
+          n
+      end
     end)
   end
 
