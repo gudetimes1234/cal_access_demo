@@ -27,18 +27,37 @@ defmodule CalAccess.FilersTest do
     assert Decimal.equal?(f.smry.combined_total, Decimal.new("10492.91"))
   end
 
-  test "gifts are paged newest first and flagged gifts stay out of the sum" do
+  test "gifts default to biggest amount first; flagged gifts stay out of the sum" do
     {:ok, c} = Filers.committee("1457476")
-    dates = Enum.map(c.gifts.clean, & &1.rcpt_date)
-    assert dates == Enum.sort(dates, :desc)
+    amounts = Enum.map(c.gifts.clean, & &1.amount)
+    assert amounts == Enum.sort(amounts, {:desc, Decimal})
     assert c.gifts.per_page == 10
 
     assert c.gifts.total_pages ==
-             div(c.gifts.total_clean_count + c.gifts.total_flagged_count + 9, 10)
+             div(c.gifts.total_clean_count + 9, 10)
 
     {:ok, late} = Filers.committee("9999999")
     assert late.gifts.total_flagged_count == 1
     assert Decimal.equal?(late.gifts.clean_total, Decimal.new(0))
     assert [%{flag_label: "unmatched 496"}] = late.gifts.flagged
+  end
+
+  test "gifts can be sorted by date ascending instead" do
+    {:ok, c} = Filers.committee("1457476", sort: :date, dir: :asc)
+    dates = Enum.map(c.gifts.clean, & &1.rcpt_date)
+    assert dates == Enum.sort(dates)
+  end
+
+  test "gifts can be filtered by type, which also narrows the sum and page count" do
+    {:ok, all} = Filers.committee("1457476")
+    {:ok, goods} = Filers.committee("1457476", type_filter: :goods)
+
+    assert Enum.all?(goods.gifts.clean, &(&1.type_label == "Goods and services"))
+    assert goods.gifts.filtered_count < all.gifts.filtered_count
+    assert goods.gifts.filtered_count > 0
+    # Unfiltered, full-committee totals are unaffected by the filter --
+    # the Overview tab depends on this.
+    assert Decimal.equal?(goods.gifts.clean_total, all.gifts.clean_total)
+    assert goods.gifts.total_clean_count == all.gifts.total_clean_count
   end
 end

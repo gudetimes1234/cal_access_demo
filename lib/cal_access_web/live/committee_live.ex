@@ -10,10 +10,10 @@ defmodule CalAccessWeb.CommitteeLive do
   # One view per tab (prompt 23/24): each gets its own address
   # (/committees/:filer_id or /committees/:filer_id/:view), and the tab
   # nav below is built from this same list, so it can't drift from the
-  # routes. Sorting, the type filter and CSV download are deferred --
-  # prompt 23's own "missing features" list -- so headers stay plain text
-  # and the filter pills aren't shown (never a button for something that
-  # isn't built).
+  # routes. The "Money received" table's own sort/filter/page state lives
+  # in its route's query params instead (`:sort`, `:dir`, `:type`,
+  # `:page` -- see `handle_params/3`), so a link to that URL reproduces
+  # the exact same view.
   @views [
     {:overview, "Overview", nil},
     {:received, "Money received", "received"},
@@ -32,7 +32,6 @@ defmodule CalAccessWeb.CommitteeLive do
      |> assign(:filer_id, filer_id)
      |> assign(:view, view)
      |> assign(:noindex, true)
-     |> load(1, 1)
      |> load_filing_history(1)
      |> load_money_out(1, 1, 1)}
   end
@@ -46,13 +45,56 @@ defmodule CalAccessWeb.CommitteeLive do
     end
   end
 
+  # `sort`/`dir`/`type`/`page` only apply to the `:received` view's "Money
+  # received" table -- every other tab keeps the defaults (which just
+  # means "unfiltered, biggest gift first" for the totals they show).
+  # `handle_params/3` runs after `mount/3` with these same params, and
+  # again on every `<.link patch={...}>` click below, so the URL is
+  # always the single source of truth for this table's state.
   @impl true
-  def handle_event("gifts_page", %{"page" => page}, socket) do
-    {:noreply, load(socket, String.to_integer(page), socket.assigns.result |> filings_page())}
+  def handle_params(params, _uri, socket) do
+    {gift_sort, gift_dir, gift_type_filter, gift_page} =
+      if socket.assigns.view == :received do
+        {
+          Filers.parse_sort(Map.get(params, "sort", "amount")),
+          Filers.parse_dir(Map.get(params, "dir", "desc")),
+          Filers.parse_type_filter(Map.get(params, "type", "all")),
+          parse_page(Map.get(params, "page", "1"))
+        }
+      else
+        {:amount, :desc, :all, 1}
+      end
+
+    filings_page = socket.assigns[:result] |> filings_page()
+
+    {:noreply,
+     socket
+     |> assign(:gift_sort, gift_sort)
+     |> assign(:gift_dir, gift_dir)
+     |> assign(:gift_type_filter, gift_type_filter)
+     |> load(gift_page, filings_page, gift_sort, gift_dir, gift_type_filter)}
   end
 
+  defp parse_page(p) when is_binary(p) do
+    case Integer.parse(p) do
+      {n, _} when n > 0 -> n
+      _ -> 1
+    end
+  end
+
+  defp parse_page(_), do: 1
+
+  @impl true
   def handle_event("filings_page", %{"page" => page}, socket) do
-    {:noreply, load(socket, socket.assigns.result |> gifts_page(), String.to_integer(page))}
+    {:noreply,
+     load(
+       socket,
+       socket.assigns.result |> gifts_page(),
+       String.to_integer(page),
+       socket.assigns.gift_sort,
+       socket.assigns.gift_dir,
+       socket.assigns.gift_type_filter
+     )}
   end
 
   # "Filing history" section (docs/sections/30_filing_history): every
@@ -101,12 +143,15 @@ defmodule CalAccessWeb.CommitteeLive do
   defp filings_page({:ok, c}), do: c.filings.page
   defp filings_page(_), do: 1
 
-  defp load(socket, gifts_page, filings_page) do
+  defp load(socket, gifts_page, filings_page, sort, dir, type_filter) do
     result =
       try do
         Filers.committee(socket.assigns.filer_id,
           gifts_page: gifts_page,
-          filings_page: filings_page
+          filings_page: filings_page,
+          sort: sort,
+          dir: dir,
+          type_filter: type_filter
         )
       rescue
         e ->
@@ -348,7 +393,34 @@ defmodule CalAccessWeb.CommitteeLive do
 
   defp cash_as_of(_), do: nil
 
+  # The 3 type-filter pills. "Loans" never appears: this dataset has zero
+  # loan rows (Schedule B loans aren't loaded by this pipeline at all),
+  # and a filter with nothing behind it is never shown (docs/rules.md
+  # "never a button for something that isn't built").
+  @type_filters [{:all, "All"}, {:money, "Money"}, {:goods, "Goods and services"}]
+
+  # Sortable columns. `label` is what the header link shows; `default_dir`
+  # is the direction a first click on that column uses (desc for
+  # amount/date-like columns, asc for text columns), matching the table
+  # headers in order.
+  @gift_sort_columns [
+    {:contributor, "Contributor", :asc},
+    {:type, "Type", :asc},
+    {:city, "City, state", :asc},
+    {:employer, "Employer, occupation", :asc},
+    {:amount, "Amount", :desc},
+    {:date, "Gift date", :desc},
+    {:filed, "Filed date", :desc},
+    {:tran, "Transaction #", :asc},
+    {:cmte_id, "Contributor ID", :asc}
+  ]
+
   defp render_received(assigns) do
+    assigns =
+      assigns
+      |> assign(:type_filters, @type_filters)
+      |> assign(:gift_sort_columns, @gift_sort_columns)
+
     ~H"""
     <section style="padding-top:20px" id="committee-gifts">
       <h2 style="margin:0 0 6px;font-size:26px;font-weight:800;color:var(--ca-navy)">
@@ -358,30 +430,78 @@ defmodule CalAccessWeb.CommitteeLive do
         Every gift this committee listed by name, 2023 to 2024, from the state's own filings.
         Select a contributor to see who else they gave to.
       </p>
-      <div :if={@c.gifts.total_clean_count > 0} style="font-weight:700;margin-bottom:12px">
-        Sum: {money(@c.gifts.clean_total)} ({@c.gifts.total_clean_count} gifts) — our itemized sum, not the
+
+      <div
+        id="committee-gift-filters"
+        class="ca-pills"
+        style="margin-bottom:12px"
+        aria-label="Filter by gift type"
+      >
+        <.link
+          :for={{key, label} <- @type_filters}
+          :if={Map.get(@c.gifts.type_counts, key, 0) > 0}
+          patch={gift_view_url(@c.filer_id, @c.gifts.sort, @c.gifts.dir, key, 1)}
+          aria-pressed={key == @c.gifts.type_filter && "true"}
+          aria-current={key == @c.gifts.type_filter && "true"}
+          class={key == @c.gifts.type_filter && "ca-on"}
+        >
+          {label} ({Map.get(@c.gifts.type_counts, key, 0)})
+        </.link>
+      </div>
+
+      <div :if={@c.gifts.filtered_count > 0} style="font-weight:700;margin-bottom:12px">
+        Sum: {money(@c.gifts.filtered_total)} ({@c.gifts.filtered_count} gifts) — our itemized sum, not the
         committee's reported total (see "All filings" for that)
       </div>
       <div
-        :if={@c.gifts.total_clean_count == 0 and @c.gifts.flagged == []}
+        :if={@c.gifts.filtered_count == 0 and @c.gifts.type_filter != :all}
+        style="color:var(--ca-muted)"
+      >
+        No gifts match this filter
+      </div>
+      <div
+        :if={@c.gifts.filtered_count == 0 and @c.gifts.type_filter == :all and @c.gifts.flagged == []}
         style="color:var(--ca-muted)"
       >
         No gifts loaded for 2023-2024
+      </div>
+
+      <div style="margin-bottom:12px">
+        <.link
+          id="committee-gifts-csv"
+          href={
+            ~p"/committees/#{@c.filer_id}/received.csv?sort=#{@c.gifts.sort}&dir=#{@c.gifts.dir}&type=#{@c.gifts.type_filter}"
+          }
+          download
+        >
+          Download these results (CSV)
+        </.link>
       </div>
 
       <div class="ca-table-wrap">
         <table class="ca-data-table ca-gift-table" id="committee-gift-list">
           <thead>
             <tr>
-              <th style="width:26%">Contributor</th>
-              <th class="ca-extra-cols">Type</th>
-              <th class="ca-extra-cols">City, state</th>
-              <th class="ca-extra-cols">Employer, occupation</th>
-              <th class="ca-amount">Amount</th>
-              <th>Gift date</th>
-              <th class="ca-wide-cols">Filed date</th>
-              <th class="ca-wide-cols">Transaction #</th>
-              <th class="ca-wide-cols">Contributor ID</th>
+              <th
+                :for={{col, label, default_dir} <- @gift_sort_columns}
+                class={col in [:type, :city, :employer, :tran, :cmte_id] && "ca-extra-cols"}
+                style={col == :contributor && "width:26%"}
+              >
+                <.link patch={
+                  gift_sort_url(
+                    @c.filer_id,
+                    @c.gifts.sort,
+                    @c.gifts.dir,
+                    @c.gifts.type_filter,
+                    col,
+                    default_dir
+                  )
+                }>
+                  {label}<span :if={@c.gifts.sort == col}>{if @c.gifts.dir == :asc,
+                    do: " ▲",
+                    else: " ▼"}</span>
+                </.link>
+              </th>
               <th>Filing</th>
             </tr>
           </thead>
@@ -415,11 +535,88 @@ defmodule CalAccessWeb.CommitteeLive do
 
       <div class="ca-table-footer">
         <p style="margin:0;color:var(--ca-muted)">
-          Showing {length(@c.gifts.clean)} of {@c.gifts.total_clean_count} gifts
+          Showing {length(@c.gifts.clean)} of {@c.gifts.filtered_count} gifts
         </p>
-        <.pager page={@c.gifts.page} total_pages={@c.gifts.total_pages} event="gifts_page" />
+        <.gift_pager
+          filer_id={@c.filer_id}
+          sort={@c.gifts.sort}
+          dir={@c.gifts.dir}
+          type_filter={@c.gifts.type_filter}
+          page={@c.gifts.page}
+          total_pages={@c.gifts.total_pages}
+        />
       </div>
     </section>
+    """
+  end
+
+  # Amount as the active header's column name, e.g. "Amount" when sorted
+  # by amount -- clicking it again flips `dir`; clicking a different
+  # column starts that column at its own default direction. Always
+  # resets to page 1 (a sort/filter change rarely lines up with the page
+  # the reader was on).
+  defp gift_sort_url(filer_id, current_sort, current_dir, type_filter, col, default_dir) do
+    new_dir =
+      if current_sort == col do
+        if current_dir == :asc, do: :desc, else: :asc
+      else
+        default_dir
+      end
+
+    gift_view_url(filer_id, col, new_dir, type_filter, 1)
+  end
+
+  defp gift_view_url(filer_id, sort, dir, type_filter, page) do
+    ~p"/committees/#{filer_id}/received?sort=#{sort}&dir=#{dir}&type=#{type_filter}&page=#{page}"
+  end
+
+  # A small patch-based pager just for the "Money received" table, so its
+  # page is part of the URL (`<.pager>` in core_components.ex is
+  # phx-click-based and shared by 4 other tabs we're not touching here).
+  attr :filer_id, :string, required: true
+  attr :sort, :atom, required: true
+  attr :dir, :atom, required: true
+  attr :type_filter, :atom, required: true
+  attr :page, :integer, required: true
+  attr :total_pages, :integer, required: true
+
+  defp gift_pager(assigns) do
+    ~H"""
+    <div
+      :if={@total_pages > 1}
+      class="flex gap-3 items-center text-sm flex-wrap"
+      id="committee-gifts-pager"
+    >
+      <.link
+        :if={@page > 1}
+        patch={gift_view_url(@filer_id, @sort, @dir, @type_filter, 1)}
+        class="link"
+      >
+        First
+      </.link>
+      <.link
+        :if={@page > 1}
+        patch={gift_view_url(@filer_id, @sort, @dir, @type_filter, @page - 1)}
+        class="link"
+      >
+        &lsaquo; Prev
+      </.link>
+      <span>Page {@page} of {@total_pages}</span>
+      <.link
+        :if={@page < @total_pages}
+        patch={gift_view_url(@filer_id, @sort, @dir, @type_filter, @page + 1)}
+        class="link"
+      >
+        Next &rsaquo;
+      </.link>
+      <.link
+        :if={@page < @total_pages}
+        patch={gift_view_url(@filer_id, @sort, @dir, @type_filter, @total_pages)}
+        class="link"
+      >
+        Last
+      </.link>
+    </div>
     """
   end
 

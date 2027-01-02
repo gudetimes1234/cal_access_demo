@@ -19,6 +19,7 @@ defmodule CalAccessWeb.Router do
     pipe_through :browser
 
     live "/", DonorSearchLive, :index
+    get "/committees/:filer_id/received.csv", CommitteeCsvController, :received
     live "/committees/:filer_id", CommitteeLive, :show
     live "/committees/:filer_id/:view", CommitteeLive, :show
     get "/status", StatusController, :index
