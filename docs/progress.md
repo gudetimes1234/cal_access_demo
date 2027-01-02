@@ -310,3 +310,20 @@ row on narrow screens. Committee ID is always blank -- no reliable field links a
 its own committee filer ID yet. Deferred on purpose: column sorting, the type filter, CSV
 download, candidate pages, "How to use this". 113 tests pass; live at
 https://cal-access-demo.fly.dev/.
+
+## 2027-01-02 — prompt 25 part A (prompts/25-basics-then-candidates.md)
+
+Done: code that was live committed and pushed first (d5f7872). Committee
+table fits without sideways scroll at 1024/1256/1440 (browser check in
+cal_access-screenshots/gallery/nav-visibility-check.mjs, failed 4 checks on
+the old version, all pass now; type/city/employer join the row from 1200px,
+filed date/transaction #/contributor ID from 1540px, otherwise in the
+details row). Contributor committee IDs loaded as section
+priv/sections/05_contributor_ids (docs/rules.md "Contributor committee IDs",
+docs/sections/contributor-ids-checks.md for the 10 hand-check rows). /status
+full width, note corrected. /late is a table (date, amount, from, to, PDF);
+/candidates, /search, /donors, browse pages and donor pages on the shared
+table/input/button classes. Warm-up rewritten to run on its own SQLite
+connection, one step at a time, so the Repo pool is never touched (cold-start
+timings before/after in the prompt 25 report).
+Next: part B, candidate pages, then sorting / type filters / CSV.

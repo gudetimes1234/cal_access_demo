@@ -478,20 +478,29 @@ table.ca-data-table .ca-amount { text-align: right; }
 .ca-csv-link { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; text-decoration: none; }
 .ca-table-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
 
-/* Details row: on narrow screens only contributor/date/amount/PDF show in
-   the main row; the rest collapses into a <details> the row opens. */
-.ca-extra-cols { display: none; }
-.ca-row-details { display: none; }
-@media (min-width: 701px) {
+/* Details row. The main row always shows contributor, amount, gift date and
+   PDF. Type, city and employer join it from 1200px; filed date, transaction #
+   and contributor ID only from 1540px (the content box is ~330px narrower
+   than the window: 694px at 1024, 926px at 1256, 1109px at 1440). Whatever is hidden from the row shows
+   in the details row under it, so nothing is lost and nothing needs a
+   sideways scroll (prompt 25: PDF visible at 1024, 1256 and 1440px). */
+table.ca-data-table.ca-gift-table { min-width: 0; }
+.ca-gift-table th, .ca-gift-table td { padding: 12px 10px; }
+.ca-gift-table .ca-amount { white-space: nowrap; }
+.ca-extra-cols, .ca-wide-cols { display: none; }
+.ca-row-details { display: table-row; }
+.ca-row-details td { padding: 0 10px 12px; border-bottom: 1px solid var(--ca-border); }
+.ca-row-details dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
+.ca-row-details dt { color: var(--ca-muted); }
+.ca-row-details dd { margin: 0; }
+.ca-row-details dl > .ca-d-extra, .ca-row-details dl > .ca-d-wide { display: block; }
+@media (min-width: 1200px) {
   .ca-extra-cols { display: table-cell; }
+  .ca-row-details dl > .ca-d-extra { display: none; }
 }
-@media (max-width: 700px) {
-  .ca-row-toggle-cell { display: table-cell; }
-  .ca-row-details { display: table-row; }
-  .ca-row-details td { padding: 0 16px 13px; border-bottom: 1px solid var(--ca-border); }
-  .ca-row-details dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
-  .ca-row-details dt { color: var(--ca-muted); }
-  .ca-row-details dd { margin: 0; }
+@media (min-width: 1540px) {
+  .ca-wide-cols { display: table-cell; }
+  .ca-row-details { display: none; }
 }
 
 /* Disconnect banner: the site's own navy/gold, not daisyUI's alert-error
@@ -510,4 +519,73 @@ table.ca-data-table .ca-amount { text-align: right; }
 }
 @keyframes ca-flash-delay {
   to { opacity: 1; }
+}
+
+/* ===================================================================
+   Shared form inputs/buttons and tabs (prompt 24 item 5/finish-the-look):
+   /donors, /committees, /cities, /employers, /parties, /late,
+   /candidates and /search all build on these instead of daisyUI's
+   `input input-bordered` / `btn btn-primary`.
+   =================================================================== */
+
+.ca-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #6B7A88;
+  border-radius: 4px;
+  font: inherit;
+  color: var(--ca-text);
+  background: #fff;
+}
+.ca-input:focus-visible { outline: 3px solid var(--ca-gold); outline-offset: 1px; }
+
+.ca-field { display: block; font-weight: 600; }
+.ca-field span { display: block; margin-bottom: 4px; }
+
+.ca-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--ca-navy);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ca-button:hover { background: var(--ca-blue-dark); color: #fff; }
+.ca-button-secondary {
+  background: #fff;
+  color: var(--ca-navy);
+  border: 1px solid var(--ca-navy);
+}
+.ca-button-secondary:hover { background: var(--ca-bg-hover); color: var(--ca-navy); }
+.ca-button:focus-visible, .ca-button-secondary:focus-visible { outline: 3px solid var(--ca-gold); outline-offset: 2px; }
+
+/* In-page tab buttons (e.g. /late's three report types): same gold
+   underline look as .ca-views, but plain <button>s with aria-pressed
+   rather than links, since switching tabs doesn't navigate. */
+.ca-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--ca-border-strong); }
+.ca-tabs button {
+  display: flex; align-items: center; min-height: 48px; padding: 0 18px;
+  border: 0; border-bottom: 4px solid transparent; background: none;
+  color: var(--ca-blue); font: inherit; font-weight: 600; cursor: pointer;
+}
+.ca-tabs button[aria-pressed="true"] { color: var(--ca-navy); border-bottom-color: var(--ca-gold); font-weight: 800; }
+.ca-tabs button:focus-visible { outline: 3px solid var(--ca-gold); outline-offset: -2px; }
+
+/* Calm inline notice (load failures, "type at least 3 characters",
+   etc.) -- replaces daisyUI's `alert alert-warning`. */
+.ca-notice {
+  border: 1px solid var(--ca-border-strong);
+  border-radius: 4px;
+  padding: 12px 16px;
+  background: var(--ca-bg-soft);
 }

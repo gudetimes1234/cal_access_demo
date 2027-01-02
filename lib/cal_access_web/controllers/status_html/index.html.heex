@@ -1,8 +1,10 @@
-<Layouts.app flash={@flash} nav={:status}>
-  <div class="max-w-3xl mx-auto py-8 space-y-6" id="parity-status">
+<Layouts.app flash={@flash} nav={:status} full_width>
+  <main style="padding:28px 40px 56px;max-width:980px" class="space-y-6" id="parity-status">
     <div>
-      <.link navigate={~p"/"} class="link text-sm">&larr; back to donor search</.link>
-      <h1 class="text-2xl font-semibold mt-1">What's built so far</h1>
+      <p class="ca-breadcrumb"><.link navigate={~p"/"}>Home</.link> / What's built so far</p>
+      <h1 style="margin:0 0 6px;font-size:30px;font-weight:800;color:var(--ca-navy)">
+        What's built so far
+      </h1>
       <p class="text-sm opacity-70 mt-2">
         Matched against every section of the real Cal-Access site, so volunteers can see what's
         left. "Matched" means the same lookup is possible here, never that the page looks the
@@ -22,8 +24,12 @@
         a sum.
       </p>
       <p class="text-sm opacity-70 mt-1">
-        Known gap: no gift row carries the contributor's own committee ID, so that column always
-        shows a dash (see "Committee page — contributor's own committee ID" below).
+        Contributor committee IDs: 47,063 of the 1,147,591 loaded gifts carry one in the state's
+        CMTE_ID field. 19,667 match a filer ID directly and 26,607 more match through the state's
+        own old-to-new ID table; 789 (303 distinct IDs, mostly federal "C00…" FEC numbers) match
+        nothing we have. The ID is shown as filed and linked only when it matches; blank stays
+        blank. A filer can type the wrong ID, so the link goes to whatever the state says that
+        ID is, never to a name-based guess.
       </p>
     </div>
 
@@ -42,5 +48,5 @@
         </div>
       </div>
     </section>
-  </div>
+  </main>
 </Layouts.app>

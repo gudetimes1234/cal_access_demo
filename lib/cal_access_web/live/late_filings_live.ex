@@ -56,34 +56,34 @@ defmodule CalAccessWeb.LateFilingsLive do
           </div>
         </div>
 
-        <div class="flex gap-4 text-sm border-b" id="late-filings-tabs">
+        <div class="ca-tabs" id="late-filings-tabs">
           <button
+            type="button"
             phx-click="tab"
             phx-value-tab="contributions"
-            class={["pb-2", @tab == "contributions" && "font-bold border-b-2 border-current"]}
+            aria-pressed={@tab == "contributions"}
           >
             Late contributions (497)
           </button>
           <button
+            type="button"
             phx-click="tab"
             phx-value-tab="independent_expenditures"
-            class={[
-              "pb-2",
-              @tab == "independent_expenditures" && "font-bold border-b-2 border-current"
-            ]}
+            aria-pressed={@tab == "independent_expenditures"}
           >
             Late independent expenditures (496)
           </button>
           <button
+            type="button"
             phx-click="tab"
             phx-value-tab="slate_mailer"
-            class={["pb-2", @tab == "slate_mailer" && "font-bold border-b-2 border-current"]}
+            aria-pressed={@tab == "slate_mailer"}
           >
             Slate mailer late payments (498)
           </button>
         </div>
 
-        <div :if={@failed} class="alert alert-warning text-sm" id="late-filings-error">
+        <div :if={@failed} class="ca-notice" id="late-filings-error">
           This page did not load. Reload to try again.
         </div>
         <%= if !@failed do %>
@@ -96,15 +96,34 @@ defmodule CalAccessWeb.LateFilingsLive do
 
   defp render_tab(%{tab: "contributions"} = assigns) do
     ~H"""
-    <ul class="list-disc list-inside text-sm space-y-1" id="late-contributions-list">
-      <li :for={c <- @result.rows}>
-        {c.rpt_date}: {money(c.amount)}
-        {if c.direction == :received, do: "received by", else: "made by"}
-        <.committee_link filer_id={c.filer_id} name={c.filer_naml} />
-        {if c.direction == :received, do: "from", else: "to"} {c.other_naml} —
-        <.link href={c.pdf_url} target="_blank" class="link">PDF</.link>
-      </li>
-    </ul>
+    <div class="ca-table-wrap">
+      <table class="ca-data-table" id="late-contributions-list">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th class="ca-amount">Amount</th>
+            <th>From</th>
+            <th>To</th>
+            <th>PDF</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr :for={c <- @result.rows}>
+            <td>{short_date(c.rpt_date)}</td>
+            <td class="ca-amount">{money(c.amount)}</td>
+            <td :if={c.direction == :received}>{c.other_naml}</td>
+            <td :if={c.direction == :made}>
+              <.committee_link filer_id={c.filer_id} name={c.filer_naml} />
+            </td>
+            <td :if={c.direction == :received}>
+              <.committee_link filer_id={c.filer_id} name={c.filer_naml} />
+            </td>
+            <td :if={c.direction == :made}>{c.other_naml}</td>
+            <td><.link href={c.pdf_url} target="_blank">See PDF</.link></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <.pager
       page={@result.page}
       total_pages={@result.total_pages}
@@ -116,15 +135,32 @@ defmodule CalAccessWeb.LateFilingsLive do
 
   defp render_tab(%{tab: "independent_expenditures"} = assigns) do
     ~H"""
-    <ul class="list-disc list-inside text-sm space-y-1" id="late-ies-list">
-      <li :for={e <- @result.rows}>
-        {e.rpt_date}: {money(e.amount)} spent by
-        <.committee_link filer_id={e.filer_id} name={e.filer_naml} />
-        <span :if={e.sup_opp_cd == "S"}>supporting</span>
-        <span :if={e.sup_opp_cd == "O"}>opposing</span>
-        {e.cand_naml || e.bal_name} — <.link href={e.pdf_url} target="_blank" class="link">PDF</.link>
-      </li>
-    </ul>
+    <div class="ca-table-wrap">
+      <table class="ca-data-table" id="late-ies-list">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th class="ca-amount">Amount</th>
+            <th>From</th>
+            <th>To</th>
+            <th>PDF</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr :for={e <- @result.rows}>
+            <td>{short_date(e.rpt_date)}</td>
+            <td class="ca-amount">{money(e.amount)}</td>
+            <td><.committee_link filer_id={e.filer_id} name={e.filer_naml} /></td>
+            <td>
+              <span :if={e.sup_opp_cd == "S"}>supporting</span>
+              <span :if={e.sup_opp_cd == "O"}>opposing</span>
+              {e.cand_naml || e.bal_name}
+            </td>
+            <td><.link href={e.pdf_url} target="_blank">See PDF</.link></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <.pager
       page={@result.page}
       total_pages={@result.total_pages}
@@ -136,20 +172,38 @@ defmodule CalAccessWeb.LateFilingsLive do
 
   defp render_tab(%{tab: "slate_mailer"} = assigns) do
     ~H"""
-    <ul class="list-disc list-inside text-sm space-y-1" id="late-slate-list">
-      <li :for={s <- @result.rows}>
-        {s.rpt_date}: <.committee_link filer_id={s.filer_id} name={s.filer_naml} />
-        <%= if s.kind == "payment" do %>
-          received {money(s.amount)} from {s.payor_naml}
-        <% else %>
-          attributed {money(s.amount)}
-          <span :if={s.sup_opp_cd == "S"}>supporting</span>
-          <span :if={s.sup_opp_cd == "O"}>opposing</span>
-          {s.cand_naml || s.bal_name}
-        <% end %>
-        — <.link href={s.pdf_url} target="_blank" class="link">PDF</.link>
-      </li>
-    </ul>
+    <div class="ca-table-wrap">
+      <table class="ca-data-table" id="late-slate-list">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th class="ca-amount">Amount</th>
+            <th>From</th>
+            <th>To</th>
+            <th>PDF</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr :for={s <- @result.rows}>
+            <td>{short_date(s.rpt_date)}</td>
+            <td class="ca-amount">{money(s.amount)}</td>
+            <td :if={s.kind == "payment"}>{s.payor_naml}</td>
+            <td :if={s.kind != "payment"}>
+              <.committee_link filer_id={s.filer_id} name={s.filer_naml} />
+            </td>
+            <td :if={s.kind == "payment"}>
+              <.committee_link filer_id={s.filer_id} name={s.filer_naml} />
+            </td>
+            <td :if={s.kind != "payment"}>
+              <span :if={s.sup_opp_cd == "S"}>supporting</span>
+              <span :if={s.sup_opp_cd == "O"}>opposing</span>
+              {s.cand_naml || s.bal_name}
+            </td>
+            <td><.link href={s.pdf_url} target="_blank">See PDF</.link></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <.pager
       page={@result.page}
       total_pages={@result.total_pages}
@@ -165,7 +219,7 @@ defmodule CalAccessWeb.LateFilingsLive do
   defp committee_link(assigns) do
     ~H"""
     <%= if @filer_id do %>
-      <.link navigate={~p"/committees/#{@filer_id}"} class="link">{@name || @filer_id}</.link>
+      <.link navigate={~p"/committees/#{@filer_id}"}>{@name || @filer_id}</.link>
     <% else %>
       {@name || "(no cover page)"}
     <% end %>

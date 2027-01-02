@@ -351,7 +351,7 @@ defmodule CalAccessWeb.CommitteeLive do
       </div>
 
       <div class="ca-table-wrap">
-        <table class="ca-data-table" id="committee-gift-list">
+        <table class="ca-data-table ca-gift-table" id="committee-gift-list">
           <thead>
             <tr>
               <th style="width:26%">Contributor</th>
@@ -360,8 +360,9 @@ defmodule CalAccessWeb.CommitteeLive do
               <th class="ca-extra-cols">Employer, occupation</th>
               <th class="ca-amount">Amount</th>
               <th>Gift date</th>
-              <th class="ca-extra-cols">Filed date</th>
-              <th class="ca-extra-cols">Transaction #</th>
+              <th class="ca-wide-cols">Filed date</th>
+              <th class="ca-wide-cols">Transaction #</th>
+              <th class="ca-wide-cols">Contributor ID</th>
               <th>Filing</th>
             </tr>
           </thead>
@@ -413,21 +414,56 @@ defmodule CalAccessWeb.CommitteeLive do
           title="This date falls outside the filing's own reporting period. Shown as filed."
         >*</span>
       </td>
-      <td class="ca-extra-cols" style="white-space:nowrap">{short_date(@gift.filed_date)}</td>
-      <td class="ca-extra-cols">{@gift.tran_id}</td>
-      <td><.link href={@gift.pdf_url} target="_blank">See PDF</.link></td>
+      <td class="ca-wide-cols" style="white-space:nowrap">{short_date(@gift.filed_date)}</td>
+      <td class="ca-wide-cols">{@gift.tran_id}</td>
+      <td class="ca-wide-cols"><.contributor_id gift={@gift} /></td>
+      <td style="white-space:nowrap"><.link href={@gift.pdf_url} target="_blank">See PDF</.link></td>
     </tr>
     <tr class="ca-row-details">
-      <td colspan="9">
+      <td colspan="10">
         <dl>
-          <dt>Type</dt><dd>{@gift.type_label}</dd>
-          <dt>City, state</dt><dd>{clean_join([@gift.city, @gift.state])}</dd>
-          <dt>Employer, occupation</dt><dd>{clean_join([@gift.employer, @gift.occupation])}</dd>
-          <dt>Filed date</dt><dd>{short_date(@gift.filed_date)}</dd>
-          <dt>Transaction #</dt><dd>{@gift.tran_id}</dd>
+          <dt class="ca-d-extra">Type</dt><dd class="ca-d-extra">{@gift.type_label}</dd>
+          <dt class="ca-d-extra">City, state</dt><dd class="ca-d-extra">
+            {clean_join([@gift.city, @gift.state])}
+          </dd>
+          <dt class="ca-d-extra">Employer, occupation</dt><dd class="ca-d-extra">
+            {clean_join([@gift.employer, @gift.occupation])}
+          </dd>
+          <dt class="ca-d-wide">Filed date</dt><dd class="ca-d-wide">
+            {short_date(@gift.filed_date)}
+          </dd>
+          <dt class="ca-d-wide">Transaction #</dt><dd class="ca-d-wide">{@gift.tran_id}</dd>
+          <%= if @gift.contributor_cmte_id do %>
+            <dt class="ca-d-wide">Contributor ID</dt><dd class="ca-d-wide">
+              <.contributor_id gift={@gift} />
+            </dd>
+          <% end %>
         </dl>
       </td>
     </tr>
+    """
+  end
+
+  # The committee ID the filer typed for this contributor, as filed. Linked
+  # to that committee's page only when the state's own registry (filers, or
+  # its old-to-new filer_xrefs table) knows the ID; plain text otherwise;
+  # nothing at all when the field was blank. Never guessed from a name.
+  attr :gift, :map, required: true
+
+  defp contributor_id(assigns) do
+    ~H"""
+    <%= cond do %>
+      <% @gift.contributor_cmte_id == nil -> %>
+      <% @gift.contributor_cmte_filer_id -> %>
+        <.link
+          navigate={~p"/committees/#{@gift.contributor_cmte_filer_id}"}
+          title="As filed; opens the committee the state lists under this ID"
+        >
+          {@gift.contributor_cmte_id}
+        </.link>
+      <% true -> %>
+        <span title="As filed. Not a filer ID the state lists (often a federal FEC number).">{@gift.contributor_cmte_id}</span>
+    <% end %>
     """
   end
 

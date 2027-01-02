@@ -70,129 +70,123 @@ defmodule CalAccessWeb.AdvancedSearchLive do
         <form
           phx-submit="search"
           id="advanced-search-form"
-          class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm"
+          style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:16px;margin:20px 0"
         >
-          <label class="space-y-1"><span>Donor</span>
-          <input
-            type="text"
-            name="donor"
-            value={@form["donor"]}
-            class="input input-bordered w-full"
-            id="as-donor"
-          /></label>
-          <label class="space-y-1"><span>Employer</span>
+          <label class="ca-field"><span>Donor</span>
+          <input type="text" name="donor" value={@form["donor"]} class="ca-input" id="as-donor" /></label>
+          <label class="ca-field"><span>Employer</span>
           <input
             type="text"
             name="employer"
             value={@form["employer"]}
-            class="input input-bordered w-full"
+            class="ca-input"
             id="as-employer"
           /></label>
-          <label class="space-y-1"><span>City (whole name)</span>
-          <input
-            type="text"
-            name="city"
-            value={@form["city"]}
-            class="input input-bordered w-full"
-            id="as-city"
-          /></label>
-          <label class="space-y-1"><span>Recipient (committee)</span>
+          <label class="ca-field"><span>City (whole name)</span>
+          <input type="text" name="city" value={@form["city"]} class="ca-input" id="as-city" /></label>
+          <label class="ca-field"><span>Recipient (committee)</span>
           <input
             type="text"
             name="recipient"
             value={@form["recipient"]}
-            class="input input-bordered w-full"
+            class="ca-input"
             id="as-recipient"
           /></label>
-          <label class="space-y-1"><span>Amount from ($)</span>
+          <label class="ca-field"><span>Amount from ($)</span>
           <input
             type="text"
             inputmode="decimal"
             name="amount_min"
             value={@form["amount_min"]}
-            class="input input-bordered w-full"
+            class="ca-input"
             id="as-amount-min"
           /></label>
-          <label class="space-y-1"><span>Amount to ($)</span>
+          <label class="ca-field"><span>Amount to ($)</span>
           <input
             type="text"
             inputmode="decimal"
             name="amount_max"
             value={@form["amount_max"]}
-            class="input input-bordered w-full"
+            class="ca-input"
             id="as-amount-max"
           /></label>
-          <label class="space-y-1"><span>Date from</span>
+          <label class="ca-field"><span>Date from</span>
           <input
             type="date"
             name="date_from"
             value={@form["date_from"]}
-            class="input input-bordered w-full"
+            class="ca-input"
             id="as-date-from"
           /></label>
-          <label class="space-y-1"><span>Date to</span>
-          <input
-            type="date"
-            name="date_to"
-            value={@form["date_to"]}
-            class="input input-bordered w-full"
-            id="as-date-to"
-          /></label>
-          <div class="sm:col-span-2">
-            <button type="submit" class="btn btn-primary" id="as-submit">Search</button>
+          <label class="ca-field"><span>Date to</span>
+          <input type="date" name="date_to" value={@form["date_to"]} class="ca-input" id="as-date-to" /></label>
+          <div style="grid-column:1 / -1">
+            <button type="submit" class="ca-button" id="as-submit">Search</button>
           </div>
         </form>
 
-        <div :if={@searching} class="text-sm opacity-70" id="as-searching">Searching…</div>
-        <div :if={@error} class="text-sm" id="as-error">{@error}</div>
+        <div :if={@searching} style="color:var(--ca-muted)" id="as-searching">Searching…</div>
+        <div :if={@error} class="ca-notice" id="as-error">{@error}</div>
 
-        <div :if={@result} id="as-results" class="space-y-2">
-          <div class="text-sm opacity-70">
+        <div :if={@result} id="as-results" style="margin-top:16px">
+          <div style="color:var(--ca-muted);margin-bottom:12px">
             <span :if={@result.rows == []}>No gifts match.</span>
             <span :if={@result.rows != []}>
               {length(@result.rows)} largest matches<span :if={@result.more?}>; there are more than 50</span>
               · {@result.ms} ms
             </span>
           </div>
-          <ul class="text-sm space-y-2">
-            <li :for={g <- @result.rows} class="border-b pb-2">
-              <div>
-                <span class="font-medium">{money(g.amount)}</span>
-                on {g.rcpt_date}<span
-                  :if={g.date_may_be_typo}
-                  class="opacity-70"
-                > (may be a typo)</span>
-                <span :if={g.flag_label} class="opacity-70">· {g.flag_label}, not counted in any subtotal</span>
-              </div>
-              <div>
-                <%= if g.donor_group_id do %>
-                  <.link navigate={~p"/donors/#{g.donor_group_id}"} class="link">{g.donor}</.link>
-                <% else %>
-                  {g.donor}
-                <% end %>
-                <span :if={g.employer}>
-                  ·
-                  <.link navigate={~p"/donors?employer=#{g.employer}"} class="link">{g.employer}</.link>
-                </span>
-                <span :if={g.city}>
-                  ·
-                  <.link navigate={~p"/donors?city=#{g.city}"} class="link">{g.city}</.link><span :if={
-                    g.state
-                  }>, {g.state}</span>
-                </span>
-              </div>
-              <div>
-                to
-                <.link
-                  :if={g.recipient_filer_id}
-                  navigate={~p"/committees/#{g.recipient_filer_id}"}
-                  class="link"
-                >{g.recipient}</.link>
-                <span :if={!g.recipient_filer_id}>{g.recipient}</span>
-                — <.link href={g.pdf_url} target="_blank" class="link">PDF</.link>
-              </div>
-            </li>
-          </ul>
+
+          <div :if={@result.rows != []} class="ca-table-wrap">
+            <table class="ca-data-table">
+              <thead>
+                <tr>
+                  <th>Donor</th>
+                  <th>Employer</th>
+                  <th>City</th>
+                  <th>Recipient</th>
+                  <th class="ca-amount">Amount</th>
+                  <th>Date</th>
+                  <th>PDF</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr :for={g <- @result.rows}>
+                  <td>
+                    <%= if g.donor_group_id do %>
+                      <.link navigate={~p"/donors/#{g.donor_group_id}"}>{g.donor}</.link>
+                    <% else %>
+                      {g.donor}
+                    <% end %>
+                  </td>
+                  <td>
+                    <.link :if={g.employer} navigate={~p"/donors?employer=#{g.employer}"}>{g.employer}</.link>
+                  </td>
+                  <td>
+                    <.link :if={g.city} navigate={~p"/donors?city=#{g.city}"}>{g.city}</.link><span :if={
+                      g.city && g.state
+                    }>, {g.state}</span>
+                  </td>
+                  <td>
+                    <.link
+                      :if={g.recipient_filer_id}
+                      navigate={~p"/committees/#{g.recipient_filer_id}"}
+                    >{g.recipient}</.link>
+                    <span :if={!g.recipient_filer_id}>{g.recipient}</span>
+                  </td>
+                  <td class="ca-amount">{money(g.amount)}</td>
+                  <td style="white-space:nowrap">
+                    {g.rcpt_date}<span
+                      :if={g.date_may_be_typo}
+                      style="color:var(--ca-muted)"
+                    > (may be a typo)</span>
+                    <span :if={g.flag_label} style="color:var(--ca-muted)"><br />{g.flag_label}, not counted in any subtotal</span>
+                  </td>
+                  <td><.link href={g.pdf_url} target="_blank">PDF</.link></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </main>
     </Layouts.app>

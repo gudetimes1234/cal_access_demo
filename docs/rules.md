@@ -491,3 +491,35 @@ Section `priv/sections/60_explore`: `donor_groups`, `committee_totals`,
 - Money passed between committees can appear twice (once as a gift to the
   middle committee, once to the final one); the pages say so.
 - Not yet checked against official filings.
+
+
+## Contributor committee IDs — built 2027-01-02 (prompts/25, part A3)
+
+Section `priv/sections/05_contributor_ids`: `contributor_ids(contribution_id,
+cmte_id, filer_id)`, one row per loaded gift whose RCPT_CD row has a CMTE_ID.
+
+- **Source:** `RCPT_CD.CMTE_ID`, the ID the filer typed for a contributor that
+  is itself a committee. Taken from the same RCPT_CD row the gift came from
+  (joined on filing id, amendment, form, line item, transaction id -- exactly
+  one row per gift, or the build halts). No amendment rule of its own: the
+  gift row already is the winning amendment.
+- **Counts:** filled on 47,063 of 1,147,591 loaded gifts (4.1%). By entity
+  code: COM 32,374 of 32,947, SCC 9,999 of 10,062, PTY 2,850 of 2,853,
+  RCP 564 of 572, OTH 986 of 185,115, IND 290 of 916,042.
+- **Resolution:** 19,667 match `filers.filer_id` directly; 26,607 more match
+  through the state's own `FILER_XREF_CD` (old 6-digit id -> current 7-digit
+  id); 789 (303 distinct ids) match nothing we have -- mostly federal FEC
+  ids like `C00401224` (ActBlue), plus 40 rows whose field is a lone comma.
+- **Shown:** as filed. Linked to `/committees/<filer_id>` when it resolves;
+  plain text when it doesn't; nothing when blank. Never guessed from a name.
+- **Known limit:** a filer can type the wrong id. In a random 10, one row
+  (filing 2827100, tran INC7, "California American Council of Engineering
+  Companies PAC", CMTE_ID 990462) resolves through the xref table to
+  1076049, California Mortgage Association PAC. The link goes where the
+  state's registry says the id goes. A word-overlap check agrees with the
+  donor name on 95.7% of direct matches and 76.9% of xref matches (xref
+  "misses" are mostly renamed committees: 741666 California Democratic Party
+  -> Democratic State Central Committee; 760231 Consumer Attorneys of
+  California -> California Trial Lawyers PAC).
+- Gift totals untouched: 1,147,591 rows / $1,629,632,126.89 before and after
+  the build, 1,147,287 / $1,625,966,652.21 clean.

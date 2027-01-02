@@ -93,9 +93,11 @@ defmodule CalAccess.Filers do
     SELECT c.amount_cents, c.rcpt_date, c.ctrib_naml, c.ctrib_namf, c.filing_id, c.amend_id,
            c.unmatched_496_in_period, c.possible_duplicate_496, c.date_outside_period,
            (SELECT dm.donor_group_id FROM donor_group_members dm WHERE dm.contribution_id = c.id) AS donor_group_id,
-           c.ctrib_city, c.ctrib_st, c.ctrib_emp, c.ctrib_occ, c.form_type, c.tran_id, f.rpt_date
+           c.ctrib_city, c.ctrib_st, c.ctrib_emp, c.ctrib_occ, c.form_type, c.tran_id, f.rpt_date,
+           ci.cmte_id, ci.filer_id
     FROM contributions c
     JOIN filings f ON f.filing_id = c.filing_id
+    LEFT JOIN contributor_ids ci ON ci.contribution_id = c.id
     WHERE f.filer_id = ?
     ORDER BY c.rcpt_date DESC, c.id DESC
     LIMIT ? OFFSET ?
@@ -137,7 +139,9 @@ defmodule CalAccess.Filers do
          occ,
          form_type,
          tran_id,
-         filed_date
+         filed_date,
+         cmte_id,
+         cmte_filer_id
        ]) do
     flag_label =
       cond do
@@ -159,11 +163,11 @@ defmodule CalAccess.Filers do
       occupation: blank_to_nil(occ),
       type_label: gift_type_label(form_type),
       tran_id: blank_to_nil(tran_id),
-      # The contributor's own committee ID, if it has one. Not in the
-      # `contributions` table today (no reliable RCPT_CD field carries it),
-      # so this is always nil -- shown as a dash, not guessed from the
-      # name. See prompt 24 follow-up, "Committee ID" column.
-      contributor_cmte_id: nil,
+      # The contributor's own committee ID as filed (RCPT_CD.CMTE_ID, via
+      # the contributor_ids section), and the filer it resolves to through
+      # filers/filer_xrefs -- nil when blank or unmatched. Never guessed.
+      contributor_cmte_id: blank_to_nil(cmte_id),
+      contributor_cmte_filer_id: blank_to_nil(cmte_filer_id),
       filing_id: filing_id,
       amend_id: amend_id,
       flag_label: flag_label,

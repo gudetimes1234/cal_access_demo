@@ -63,7 +63,9 @@ defmodule CalAccessWeb.CandidateSearchLive do
         <h1 style="margin:0 0 6px;font-size:30px;font-weight:800;color:var(--ca-navy)">
           Candidate search
         </h1>
-        <div style="color:var(--ca-muted);margin-bottom:20px">not yet checked against official filings</div>
+        <div style="color:var(--ca-muted);margin-bottom:20px">
+          not yet checked against official filings
+        </div>
 
         <form phx-change="search" phx-submit="search" id="candidate-search-form">
           <input
@@ -75,77 +77,128 @@ defmodule CalAccessWeb.CandidateSearchLive do
             autocomplete="off"
             phx-hook="SearchOnConnect"
             phx-debounce="300"
-            class="input input-bordered w-full"
+            class="ca-input"
           />
         </form>
 
-        <div :if={@result == {:error, :too_short}} class="text-sm opacity-70">
+        <div :if={@result == {:error, :too_short}} style="color:var(--ca-muted);margin-top:12px">
           Type at least 3 characters
         </div>
 
-        <div :if={@query == "" && is_nil(@browse)} class="text-sm" id="candidate-browse-error">
+        <div
+          :if={@query == "" && is_nil(@browse)}
+          class="ca-notice"
+          id="candidate-browse-error"
+          style="margin-top:20px"
+        >
           The office list did not load. Try again.
         </div>
 
-        <div :if={@query == "" && @browse} class="space-y-3" id="candidate-browse">
-          <div class="text-sm breadcrumbs" id="candidate-browse-crumbs">
-            <ul>
-              <li><.link patch={~p"/candidates"}>All offices</.link></li>
-              <li :if={@browse.office}>
-                <.link patch={~p"/candidates?office=#{@browse.office}"}>{@browse.office}</.link>
-              </li>
-              <li :if={@browse.district}>{@browse.district}</li>
-            </ul>
-          </div>
+        <div :if={@query == "" && @browse} style="margin-top:20px" id="candidate-browse">
+          <p class="ca-breadcrumb" id="candidate-browse-crumbs">
+            <.link patch={~p"/candidates"}>All offices</.link>
+            <span :if={@browse.office}>
+              / <.link patch={~p"/candidates?office=#{@browse.office}"}>{@browse.office}</.link>
+            </span>
+            <span :if={@browse.district}> / {@browse.district}</span>
+          </p>
 
           <%= cond do %>
             <% @browse[:offices] -> %>
-              <h2 class="font-semibold">Pick an office</h2>
-              <ul class="grid sm:grid-cols-2 gap-1 text-sm" id="candidate-offices">
-                <li :for={o <- @browse.offices}>
-                  <.link patch={~p"/candidates?office=#{o.office}"} class="link">{o.office}</.link>
-                  <span class="opacity-70">· {o.candidates}</span>
-                </li>
-              </ul>
+              <h2 style="margin:0 0 10px;font-size:22px;font-weight:800;color:var(--ca-navy)">
+                Pick an office
+              </h2>
+              <div class="ca-table-wrap">
+                <table class="ca-data-table" id="candidate-offices">
+                  <thead>
+                    <tr>
+                      <th>Office</th><th class="ca-amount">Candidates</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr :for={o <- @browse.offices}>
+                      <td><.link patch={~p"/candidates?office=#{o.office}"}>{o.office}</.link></td>
+                      <td class="ca-amount">{o.candidates}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             <% @browse[:districts] -> %>
-              <h2 class="font-semibold">Pick a district</h2>
-              <ul class="grid sm:grid-cols-3 gap-1 text-sm" id="candidate-districts">
-                <li :for={d <- @browse.districts}>
-                  <.link
-                    patch={~p"/candidates?office=#{@browse.office}&district=#{d.district}"}
-                    class="link"
-                  >
-                    {d.district}
-                  </.link>
-                  <span class="opacity-70">· {d.candidates}</span>
-                </li>
-              </ul>
+              <h2 style="margin:0 0 10px;font-size:22px;font-weight:800;color:var(--ca-navy)">
+                Pick a district
+              </h2>
+              <div class="ca-table-wrap">
+                <table class="ca-data-table" id="candidate-districts">
+                  <thead>
+                    <tr>
+                      <th>District</th><th class="ca-amount">Candidates</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr :for={d <- @browse.districts}>
+                      <td>
+                        <.link patch={~p"/candidates?office=#{@browse.office}&district=#{d.district}"}>
+                          {d.district}
+                        </.link>
+                      </td>
+                      <td class="ca-amount">{d.candidates}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             <% true -> %>
-              <h2 class="font-semibold">Pick a person</h2>
-              <ul class="space-y-1 text-sm" id="candidate-people">
-                <li :for={c <- @browse.people}>
-                  <.link navigate={~p"/candidates/#{c.filer_id}"} class="link">{c.name}</.link>
-                  <span class="opacity-70">· {c.party}</span>
-                </li>
-              </ul>
-              <div :if={@browse.people == []} class="text-sm opacity-70">No candidates here.</div>
+              <h2 style="margin:0 0 10px;font-size:22px;font-weight:800;color:var(--ca-navy)">
+                Pick a person
+              </h2>
+              <div class="ca-table-wrap">
+                <table class="ca-data-table" id="candidate-people">
+                  <thead>
+                    <tr>
+                      <th>Name</th><th>Party</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr :for={c <- @browse.people}>
+                      <td><.link navigate={~p"/candidates/#{c.filer_id}"}>{c.name}</.link></td>
+                      <td>{c.party}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div :if={@browse.people == []} style="color:var(--ca-muted);margin-top:10px">
+                No candidates here.
+              </div>
           <% end %>
         </div>
 
-        <div :if={match?({:ok, %{rows: []}}, @result)} class="text-sm opacity-70">
+        <div :if={match?({:ok, %{rows: []}}, @result)} style="color:var(--ca-muted);margin-top:16px">
           No matches
         </div>
 
-        <ul :if={match?({:ok, %{rows: [_ | _]}}, @result)} class="space-y-2" id="candidate-results">
-          <li :for={c <- elem(@result, 1).rows} class="border rounded p-3 text-sm">
-            <.link navigate={~p"/candidates/#{c.filer_id}"} class="link font-medium">
-              {c.display_name}
-            </.link>
-            <span class="opacity-70">({c.status || "status not reported"})</span>
-          </li>
-        </ul>
+        <div
+          :if={match?({:ok, %{rows: [_ | _]}}, @result)}
+          class="ca-table-wrap"
+          style="margin-top:16px"
+        >
+          <table class="ca-data-table" id="candidate-results">
+            <thead>
+              <tr>
+                <th>Name</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr :for={c <- elem(@result, 1).rows}>
+                <td><.link navigate={~p"/candidates/#{c.filer_id}"}>{c.display_name}</.link></td>
+                <td>{c.status || "status not reported"}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-        <div :if={match?({:ok, %{truncated: true}}, @result)} class="text-sm opacity-70">
+        <div
+          :if={match?({:ok, %{truncated: true}}, @result)}
+          style="color:var(--ca-muted);margin-top:12px"
+        >
           More than 50 matches — showing the 50 largest
         </div>
       </main>

@@ -47,7 +47,10 @@ defmodule CalAccessWeb.FilingHistoryLive do
           <.link navigate={~p"/committees/#{@filer_id}"} style="font-size:14px">
             &larr; back to committee page
           </.link>
-          <h1 style="margin:4px 0 6px;font-size:28px;font-weight:800;color:var(--ca-navy)" id="filing-history-name">
+          <h1
+            style="margin:4px 0 6px;font-size:28px;font-weight:800;color:var(--ca-navy)"
+            id="filing-history-name"
+          >
             {@name || "Filer #{@filer_id}"}
           </h1>
           <div style="color:var(--ca-muted);margin-bottom:20px">

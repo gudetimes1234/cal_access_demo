@@ -22,9 +22,9 @@ defmodule CalAccess.Parity do
           row("Committee page — contributions received, itemized", "same as above", :built, nil),
           row(
             "Committee page — contributor's own committee ID (link-through)",
-            "no RCPT_CD field reliably carries it",
-            :not_built,
-            "shown as a dash on every gift row until a reliable source is found"
+            "RCPT_CD.CMTE_ID, resolved through filers / filer_xrefs",
+            :built,
+            "47,063 of 1,147,591 gifts carry one; 46,274 link to a filer, 789 (mostly FEC C00… numbers) show as plain text; blank stays blank"
           ),
           row(
             "Committee page — reported totals (Schedule A/C, lines 1-3)",

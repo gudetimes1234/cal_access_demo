@@ -197,7 +197,9 @@ defmodule CalAccessWeb.LobbyingLive do
                   {if @kind == "firm", do: "Received (own report)", else: "Paid (own report)"}
                 </th>
                 <th class="ca-amount">
-                  {if @kind == "firm", do: "Employers said they paid", else: "Firms said they received"}
+                  {if @kind == "firm",
+                    do: "Employers said they paid",
+                    else: "Firms said they received"}
                 </th>
                 <th class="ca-amount">{if @kind == "firm", do: "Employers", else: "Firms"}</th>
               </tr>
@@ -205,9 +207,7 @@ defmodule CalAccessWeb.LobbyingLive do
             <tbody>
               <tr :for={f <- @list.rows}>
                 <td>
-                  <.link navigate={filer_path(@kind, f.filer_id)} title={f.name}>{shorten(
-                    f.name
-                  )}</.link>
+                  <.link navigate={filer_path(@kind, f.filer_id)} title={f.name}>{shorten(f.name)}</.link>
                 </td>
                 <td class="ca-amount">{money(f.total)}</td>
                 <td class="ca-amount">
@@ -233,8 +233,10 @@ defmodule CalAccessWeb.LobbyingLive do
     <Layouts.app flash={@flash} nav={:lobbying_firms} full_width>
       <main style="padding:28px 40px 56px;max-width:980px" id="lobbying-filer-page">
         <p class="ca-breadcrumb">
-          <.link navigate={~p"/"}>Home</.link> / <.link navigate={~p"/lobbying"}>Lobbying</.link>
-          / <.link navigate={list_path(@kind, 1)}>{if @kind == "firm", do: "Firms", else: "Employers"}</.link>
+          <.link navigate={~p"/"}>Home</.link>
+          / <.link navigate={~p"/lobbying"}>Lobbying</.link>
+          /
+          <.link navigate={list_path(@kind, 1)}>{if @kind == "firm", do: "Firms", else: "Employers"}</.link>
         </p>
         <.mismatch_note match_rate={@match_rate} />
         <div :if={@failed} class="alert alert-error text-sm" id="lobbying-error">

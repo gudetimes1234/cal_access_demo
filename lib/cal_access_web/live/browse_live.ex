@@ -109,37 +109,40 @@ defmodule CalAccessWeb.BrowseLive do
           </span>
         </p>
 
-        <div :if={@error} class="text-sm" id="browse-error">{@error}</div>
+        <div :if={@error} class="ca-notice" id="browse-error">{@error}</div>
 
         <%= if @result do %>
           <div
             :if={@kind in [:donors, :committees, :cities, :employers]}
-            class="flex gap-2 text-sm"
+            class="ca-pills"
             id="browse-sort"
+            style="margin-bottom:16px"
           >
-            Sort by
+            <span style="display:flex;align-items:center;font-weight:700">Sort by</span>
             <.link
               patch={list_path(@kind, Map.merge(@params, %{"sort" => "amount", "page" => "1"}))}
-              class={["link", @sort == "amount" && "font-semibold"]}
+              class={@sort == "amount" && "ca-on"}
+              aria-pressed={@sort == "amount"}
             >amount</.link>
             <.link
               patch={list_path(@kind, Map.merge(@params, %{"sort" => "name", "page" => "1"}))}
-              class={["link", @sort == "name" && "font-semibold"]}
+              class={@sort == "name" && "ca-on"}
+              aria-pressed={@sort == "name"}
             >name</.link>
           </div>
 
           <div
             :if={@kind == :donors and (@params["city"] || @params["employer"])}
-            class="text-sm"
+            style="margin-bottom:16px"
             id="browse-filter"
           >
             Showing donors <span :if={@params["city"]}>from <strong>{@params["city"]}</strong></span>
             <span :if={@params["employer"]}>employed by <strong>{@params["employer"]}</strong></span>
-            · <.link patch={~p"/donors"} class="link">clear</.link>
+            · <.link patch={~p"/donors"}>clear</.link>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="table table-sm table-stack" id="browse-table">
+          <div class="ca-table-wrap">
+            <table class="ca-data-table" id="browse-table">
               <thead>
                 <tr><.headers kind={@kind} party={assigns[:party]} /></tr>
               </thead>
@@ -156,41 +159,43 @@ defmodule CalAccessWeb.BrowseLive do
 
           <div
             :if={@kind == :employers and @result[:placeholders] != [] and @result[:placeholders]}
-            class="space-y-2"
+            style="margin-top:24px"
             id="browse-placeholders"
           >
-            <h2 class="font-semibold">Not a real employer</h2>
-            <p class="text-sm opacity-70">
+            <h2 style="margin:0 0 6px;font-size:22px;font-weight:800;color:var(--ca-navy)">
+              Not a real employer
+            </h2>
+            <p style="color:var(--ca-muted)">
               Blank, None, N/A, Retired and similar entries, listed separately.
             </p>
-            <table class="table table-sm">
-              <tbody>
-                <tr :for={r <- @result.placeholders}>
-                  <td>
-                    <.link navigate={~p"/donors?employer=#{r.employer}"} class="link">{r.employer}</.link>
-                  </td>
-                  <td class="text-right">{money(r.total)}</td>
-                  <td class="text-right">{r.gifts} gifts</td>
-                </tr>
-              </tbody>
-            </table>
+            <div class="ca-table-wrap">
+              <table class="ca-data-table">
+                <tbody>
+                  <tr :for={r <- @result.placeholders}>
+                    <td>
+                      <.link navigate={~p"/donors?employer=#{r.employer}"}>{r.employer}</.link>
+                    </td>
+                    <td class="ca-amount">{money(r.total)}</td>
+                    <td class="ca-amount">{r.gifts} gifts</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          <div :if={@result.rows == []} class="text-sm opacity-70" id="browse-empty">
+          <div :if={@result.rows == []} style="color:var(--ca-muted)" id="browse-empty">
             Nothing to list.
           </div>
 
-          <div class="flex gap-4 text-sm" id="browse-paging">
+          <div class="ca-table-footer" id="browse-paging">
             <.link
               :if={@result.page > 1}
               patch={page_path(@kind, @params, @result.page - 1)}
-              class="link"
             >Previous</.link>
-            <span>Page {@result.page}</span>
+            <span style="color:var(--ca-muted)">Page {@result.page}</span>
             <.link
               :if={@result.more?}
               patch={page_path(@kind, @params, @result.page + 1)}
-              class="link"
             >Next</.link>
           </div>
         <% end %>
@@ -205,7 +210,7 @@ defmodule CalAccessWeb.BrowseLive do
 
   defp headers(%{kind: :donors} = assigns) do
     ~H"""
-    <th>#</th><th>Donor</th><th>City</th><th>Employer</th><th class="text-right">Total</th><th class="text-right">
+    <th>#</th><th>Donor</th><th>City</th><th>Employer</th><th class="ca-amount">Total</th><th class="ca-amount">
       Gifts
     </th>
     """
@@ -213,7 +218,7 @@ defmodule CalAccessWeb.BrowseLive do
 
   defp headers(%{kind: :committees} = assigns) do
     ~H"""
-    <th>#</th><th>Committee</th><th class="text-right">Received</th><th class="text-right">Gifts</th><th class="text-right">
+    <th>#</th><th>Committee</th><th class="ca-amount">Received</th><th class="ca-amount">Gifts</th><th class="ca-amount">
       Donors
     </th>
     """
@@ -221,7 +226,7 @@ defmodule CalAccessWeb.BrowseLive do
 
   defp headers(%{kind: :cities} = assigns) do
     ~H"""
-    <th>#</th><th>City</th><th>State</th><th class="text-right">Total</th><th class="text-right">
+    <th>#</th><th>City</th><th>State</th><th class="ca-amount">Total</th><th class="ca-amount">
       Donors
     </th>
     """
@@ -229,13 +234,13 @@ defmodule CalAccessWeb.BrowseLive do
 
   defp headers(%{kind: :employers} = assigns) do
     ~H"""
-    <th>#</th><th>Employer</th><th class="text-right">Total</th><th class="text-right">Donors</th>
+    <th>#</th><th>Employer</th><th class="ca-amount">Total</th><th class="ca-amount">Donors</th>
     """
   end
 
   defp headers(%{kind: :parties, party: nil} = assigns) do
     ~H"""
-    <th>Party</th><th class="text-right">Candidates</th>
+    <th>Party</th><th class="ca-amount">Candidates</th>
     """
   end
 
@@ -249,16 +254,16 @@ defmodule CalAccessWeb.BrowseLive do
     ~H"""
     <td data-label="#">{@i}</td>
     <td data-label="Donor">
-      <.link navigate={~p"/donors/#{@row.id}"} class="link">{@row.name}</.link>
+      <.link navigate={~p"/donors/#{@row.id}"}>{@row.name}</.link>
     </td>
     <td data-label="City">
-      <.link :if={@row.city} navigate={~p"/donors?city=#{@row.city}"} class="link">{@row.city}</.link>
+      <.link :if={@row.city} navigate={~p"/donors?city=#{@row.city}"}>{@row.city}</.link>
     </td>
     <td data-label="Employer">
-      <.link :if={@row.employer} navigate={~p"/donors?employer=#{@row.employer}"} class="link">{@row.employer}</.link>
+      <.link :if={@row.employer} navigate={~p"/donors?employer=#{@row.employer}"}>{@row.employer}</.link>
     </td>
-    <td data-label="Total" class="text-right">{money(@row.total)}</td>
-    <td data-label="Gifts" class="text-right">{@row.gifts}</td>
+    <td data-label="Total" class="ca-amount">{money(@row.total)}</td>
+    <td data-label="Gifts" class="ca-amount">{@row.gifts}</td>
     """
   end
 
@@ -266,11 +271,11 @@ defmodule CalAccessWeb.BrowseLive do
     ~H"""
     <td data-label="#">{@i}</td>
     <td data-label="Committee">
-      <.link navigate={~p"/committees/#{@row.filer_id}"} class="link">{@row.name}</.link>
+      <.link navigate={~p"/committees/#{@row.filer_id}"}>{@row.name}</.link>
     </td>
-    <td data-label="Received" class="text-right">{money(@row.total)}</td>
-    <td data-label="Gifts" class="text-right">{@row.gifts}</td>
-    <td data-label="Donors" class="text-right">{@row.donors}</td>
+    <td data-label="Received" class="ca-amount">{money(@row.total)}</td>
+    <td data-label="Gifts" class="ca-amount">{@row.gifts}</td>
+    <td data-label="Donors" class="ca-amount">{@row.donors}</td>
     """
   end
 
@@ -278,11 +283,11 @@ defmodule CalAccessWeb.BrowseLive do
     ~H"""
     <td data-label="#">{@i}</td>
     <td data-label="City">
-      <.link navigate={~p"/donors?city=#{@row.city}"} class="link">{@row.city}</.link>
+      <.link navigate={~p"/donors?city=#{@row.city}"}>{@row.city}</.link>
     </td>
     <td data-label="State">{@row.state}</td>
-    <td data-label="Total" class="text-right">{money(@row.total)}</td>
-    <td data-label="Donors" class="text-right">{@row.donors}</td>
+    <td data-label="Total" class="ca-amount">{money(@row.total)}</td>
+    <td data-label="Donors" class="ca-amount">{@row.donors}</td>
     """
   end
 
@@ -290,26 +295,26 @@ defmodule CalAccessWeb.BrowseLive do
     ~H"""
     <td data-label="#">{@i}</td>
     <td data-label="Employer">
-      <.link navigate={~p"/donors?employer=#{@row.employer}"} class="link">{@row.employer}</.link>
+      <.link navigate={~p"/donors?employer=#{@row.employer}"}>{@row.employer}</.link>
     </td>
-    <td data-label="Total" class="text-right">{money(@row.total)}</td>
-    <td data-label="Donors" class="text-right">{@row.donors}</td>
+    <td data-label="Total" class="ca-amount">{money(@row.total)}</td>
+    <td data-label="Donors" class="ca-amount">{@row.donors}</td>
     """
   end
 
   defp row(%{kind: :parties, party: nil} = assigns) do
     ~H"""
     <td data-label="Party">
-      <.link patch={~p"/parties?party=#{@row.party}"} class="link">{@row.party}</.link>
+      <.link patch={~p"/parties?party=#{@row.party}"}>{@row.party}</.link>
     </td>
-    <td data-label="Candidates" class="text-right">{@row.candidates}</td>
+    <td data-label="Candidates" class="ca-amount">{@row.candidates}</td>
     """
   end
 
   defp row(%{kind: :parties} = assigns) do
     ~H"""
     <td data-label="Candidate">
-      <.link navigate={~p"/candidates/#{@row.filer_id}"} class="link">{@row.name}</.link>
+      <.link navigate={~p"/candidates/#{@row.filer_id}"}>{@row.name}</.link>
     </td>
     <td data-label="Office">{@row.office}</td>
     <td data-label="District">{@row.district}</td>

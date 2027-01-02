@@ -20,7 +20,7 @@ defmodule CalAccessWeb.BrowseLiveTest do
   test "donor list sorts and pages through the URL", %{conn: conn} do
     {:ok, page, _html} = live(conn, "/donors?sort=name")
     assert has_element?(page, "#browse-table td a", "Katalin Antal")
-    assert has_element?(page, "#browse-sort a.font-semibold", "name")
+    assert has_element?(page, "#browse-sort a.ca-on", "name")
     refute has_element?(page, "#browse-paging a", "Next")
   end
 

@@ -200,7 +200,12 @@ defmodule CalAccessWeb.DonorSearchLive do
           <g fill="#2B4A2F">
             <ellipse cx="846" cy="160" rx="17" ry="11" /><rect x="844" y="164" width="4" height="12" />
             <ellipse cx="884" cy="159" rx="11" ry="8" /><rect x="882" y="162" width="3" height="9" />
-            <ellipse cx="1078" cy="168" rx="20" ry="12" /><rect x="1076" y="172" width="4" height="13" />
+            <ellipse cx="1078" cy="168" rx="20" ry="12" /><rect
+              x="1076"
+              y="172"
+              width="4"
+              height="13"
+            />
             <ellipse cx="150" cy="180" rx="15" ry="9" /><rect x="148" y="183" width="4" height="11" />
           </g>
         </svg>
