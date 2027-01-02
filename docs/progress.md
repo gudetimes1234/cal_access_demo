@@ -327,3 +327,14 @@ table/input/button classes. Warm-up rewritten to run on its own SQLite
 connection, one step at a time, so the Repo pool is never touched (cold-start
 timings before/after in the prompt 25 report).
 Next: part B, candidate pages, then sorting / type filters / CSV.
+
+### Cold start (prompt 25 A6), measured on the live machine, stopped before every request
+
+`curl` to first HTML byte, 5 runs each. Before: page 8.2–9.2 s, search
+8.2–9.3 s, and every first request logged a `DBConnection.ConnectionError`
+(a pool connection held > 5 s). Warm-up moved to its own SQLite connection,
+one step at a time: no change (8.2–9.2 s / 8.3–9.2 s) — the 5 s was the home
+page's own `count(*)` over 1.1M gifts on a cold disk, not the warm-up. Count
+read from `meta` instead: page 3.2–4.2 s, search 3.1–4.2 s, zero errors;
+in-app time 3–14 ms, the rest is the Fly machine booting (~3 s). Warm-up now
+finishes in 11–14 s without touching the pool.

@@ -24,8 +24,16 @@ defmodule CalAccess.Warmup do
   alias Exqlite.Sqlite3
 
   @pause_ms 150
+  # Fly holds the first visitor's request while the machine boots, so that
+  # visitor's search always lands in the first seconds after start. Measured
+  # with the warm-up starting at boot: results took 11-26 s to render on a
+  # cold machine (5 runs). The warm-up's sequential reads of donor_fts_data
+  # compete for the same disk as that search. Wait before starting, so the
+  # first visitor has the disk to themselves.
+  @start_delay_ms 20_000
 
   def run do
+    Process.sleep(@start_delay_ms)
     path = Application.fetch_env!(:cal_access, CalAccess.Repo)[:database]
 
     {time_us, result} =
