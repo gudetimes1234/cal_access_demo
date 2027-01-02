@@ -288,11 +288,16 @@ defmodule CalAccess.MoneyOut do
   two-id pattern as `spending_sum/1` (checked on committee `1457476`:
   `$3,766.65` as of 2023-08-29 on both).
   """
+  # Same row `cash_on_hand/2` puts first on the committee page: a committee
+  # can file several reports on one day (Castillo filed three on 2025-04-25
+  # covering different periods), so the tie-break on filing_id matters --
+  # without it the candidate page showed $28,745.95 where the committee page
+  # showed $8,877.42 for the same committee.
   def latest_cash(filer_id) when is_binary(filer_id) do
     sql = """
     SELECT ending_cash_cents, rpt_date FROM cash_on_hand
     WHERE filer_id = ? OR filer_id IN (SELECT xref_id FROM filer_xrefs WHERE filer_id = ?)
-    ORDER BY rpt_date DESC NULLS LAST
+    ORDER BY rpt_date DESC NULLS LAST, filing_id DESC
     LIMIT 1
     """
 
