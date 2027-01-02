@@ -304,15 +304,46 @@ defmodule CalAccess.Explore do
       )
   end
 
-  @doc "Distinct offices with candidate counts (for browse by office)."
+  # Statewide offices, in the order California's own ballot lists them
+  # (prompt 25 part B). /candidates puts these first, then Senate and
+  # Assembly, then every other office by candidate count, then the
+  # state's "not reported"/"N/A" gaps last.
+  @statewide_offices [
+    "GOVERNOR",
+    "LIEUTENANT GOVERNOR",
+    "SECRETARY OF STATE",
+    "CONTROLLER",
+    "TREASURER",
+    "ATTORNEY GENERAL",
+    "INSURANCE COMMISSIONER",
+    "SUPERINTENDENT OF PUBLIC INSTRUCTION",
+    "MEMBER BOARD OF EQUALIZATION"
+  ]
+
+  def statewide_offices, do: @statewide_offices
+
+  @doc """
+  Distinct offices with candidate counts (for browse by office).
+  Statewide offices first, then Senate/Assembly, then everything else by
+  candidate count, then the gaps ('N/A', 'not reported') last.
+  """
   def offices do
     %{rows: rows} =
-      Repo.query!(
-        "SELECT office, count(*) FROM candidates GROUP BY office ORDER BY CASE WHEN office IN ('N/A', 'not reported') THEN 1 ELSE 0 END, count(*) DESC, office",
-        []
-      )
+      Repo.query!("SELECT office, count(*) FROM candidates GROUP BY office", [])
 
-    Enum.map(rows, fn [o, n] -> %{office: o, candidates: n} end)
+    rows
+    |> Enum.map(fn [o, n] -> %{office: o, candidates: n} end)
+    |> Enum.sort_by(&office_rank/1)
+  end
+
+  defp office_rank(%{office: office, candidates: n}) do
+    cond do
+      office in ["N/A", "not reported"] -> {4, 0, office}
+      i = Enum.find_index(@statewide_offices, &(&1 == office)) -> {0, i, office}
+      office == "STATE SENATE" -> {1, 0, office}
+      office == "ASSEMBLY" -> {1, 1, office}
+      true -> {2, -n, office}
+    end
   end
 
   @doc "Districts within an office, with candidate counts."
@@ -326,7 +357,11 @@ defmodule CalAccess.Explore do
     Enum.map(rows, fn [d, n] -> %{district: d, candidates: n} end)
   end
 
-  @doc "Candidates in an office and district, with party and name, sorted by name."
+  @doc """
+  Candidates in an office and district, with party and name, sorted by
+  name. Each row also carries `same_name` -- another candidate filer (in
+  or out of this office/district) is on file under the exact same name.
+  """
   def candidates_in(office, district) do
     %{rows: rows} =
       Repo.query!(
@@ -339,8 +374,35 @@ defmodule CalAccess.Explore do
         [office, district]
       )
 
-    Enum.map(rows, fn [fid, name, party] -> %{filer_id: fid, name: name, party: party} end)
+    names = Enum.map(rows, fn [_fid, name, _party] -> name end)
+    shared = shared_candidate_names(names)
+
+    Enum.map(rows, fn [fid, name, party] ->
+      %{filer_id: fid, name: name, party: party, same_name: MapSet.member?(shared, fold(name))}
+    end)
   end
+
+  # Display names on file for more than one CANDIDATE/OFFICEHOLDER filer,
+  # among the given names -- one grouped query, not N+1.
+  defp shared_candidate_names([]), do: MapSet.new()
+
+  defp shared_candidate_names(names) do
+    names = names |> Enum.map(&fold/1) |> Enum.uniq()
+    placeholders = Enum.map_join(names, ",", fn _ -> "?" end)
+
+    sql = """
+    SELECT upper(trim(f.display_name))
+    FROM filers f JOIN candidates c ON c.filer_id = f.filer_id
+    WHERE f.filer_type = 'CANDIDATE/OFFICEHOLDER' AND upper(trim(f.display_name)) IN (#{placeholders})
+    GROUP BY 1
+    HAVING count(*) > 1
+    """
+
+    %{rows: rows} = Repo.query!(sql, names)
+    MapSet.new(rows, fn [n] -> n end)
+  end
+
+  defp fold(name), do: name |> to_string() |> String.trim() |> String.upcase()
 
   @doc "Distinct parties with candidate counts (browse by party)."
   def parties do

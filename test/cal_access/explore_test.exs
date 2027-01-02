@@ -66,4 +66,31 @@ defmodule CalAccess.ExploreTest do
     id = Explore.random_committee_id()
     assert id in Enum.map(Explore.top_committees(100), & &1.filer_id)
   end
+
+  test "offices: statewide first, then Senate/Assembly, then the rest, then the gaps last" do
+    # Fixture data only has one statewide office (SECRETARY OF STATE), plus
+    # STATE SENATE, ASSEMBLY, JUDGE, and the two gaps.
+    offices = Explore.offices() |> Enum.map(& &1.office)
+
+    secretary_idx = Enum.find_index(offices, &(&1 == "SECRETARY OF STATE"))
+    senate_idx = Enum.find_index(offices, &(&1 == "STATE SENATE"))
+    assembly_idx = Enum.find_index(offices, &(&1 == "ASSEMBLY"))
+    judge_idx = Enum.find_index(offices, &(&1 == "JUDGE"))
+    na_idx = Enum.find_index(offices, &(&1 == "N/A"))
+    not_reported_idx = Enum.find_index(offices, &(&1 == "not reported"))
+
+    assert secretary_idx == 0
+    assert senate_idx == 1
+    assert assembly_idx == 2
+    assert judge_idx < na_idx
+    assert judge_idx < not_reported_idx
+    assert na_idx >= length(offices) - 2
+    assert not_reported_idx >= length(offices) - 2
+  end
+
+  test "candidates_in/2 flags candidates who share a name with another candidate filer" do
+    people = Explore.candidates_in("SECRETARY OF STATE", "N/A")
+    assert addie = Enum.find(people, &(&1.filer_id == "1004722"))
+    assert addie.same_name == true
+  end
 end

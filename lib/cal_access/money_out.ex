@@ -266,6 +266,45 @@ defmodule CalAccess.MoneyOut do
     }
   end
 
+  @doc """
+  Total itemized Schedule E spending for `filer_id` or its legacy xref --
+  the same two-id pattern `CalAccess.Candidates.gift_total/1` uses, so a
+  candidate's committee list and that committee's own page never disagree
+  (checked on committee `1457476`: `$1,762.95` on both).
+  """
+  def spending_sum(filer_id) when is_binary(filer_id) do
+    sql = """
+    SELECT coalesce(sum(amount_cents), 0) FROM expenditures
+    WHERE schedule = 'E' AND (filer_id = ? OR filer_id IN (SELECT xref_id FROM filer_xrefs WHERE filer_id = ?))
+    """
+
+    %{rows: [[cents]]} = Repo.query!(sql, [filer_id, filer_id])
+    Search.cents_to_decimal(cents)
+  end
+
+  @doc """
+  The newest `cash_on_hand` row (by `rpt_date`) for `filer_id` or its
+  legacy xref, as `%{amount: Decimal, rpt_date: iso}`, or `nil`. Same
+  two-id pattern as `spending_sum/1` (checked on committee `1457476`:
+  `$3,766.65` as of 2023-08-29 on both).
+  """
+  def latest_cash(filer_id) when is_binary(filer_id) do
+    sql = """
+    SELECT ending_cash_cents, rpt_date FROM cash_on_hand
+    WHERE filer_id = ? OR filer_id IN (SELECT xref_id FROM filer_xrefs WHERE filer_id = ?)
+    ORDER BY rpt_date DESC NULLS LAST
+    LIMIT 1
+    """
+
+    case Repo.query!(sql, [filer_id, filer_id]) do
+      %{rows: [[cents, rpt_date]]} ->
+        %{amount: Search.cents_to_decimal(cents), rpt_date: rpt_date}
+
+      _ ->
+        nil
+    end
+  end
+
   defp pdf_url(filing_id, amend_id) do
     :io_lib.format(@pdf_url_format, [to_string(filing_id), to_string(amend_id)])
     |> IO.iodata_to_binary()

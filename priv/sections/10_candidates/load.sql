@@ -43,6 +43,24 @@ LEFT JOIN lookup lp ON lp.code_type = '16000' AND lp.code_id = f.party_cd
 LEFT JOIN lookup ld ON ld.code_type = '17000' AND ld.code_id = f.district_cd
 ORDER BY f.filer_id;
 
+-- ===================== candidate_names: FILERNAME_CD =====================
+-- Every distinct name a CANDIDATE/OFFICEHOLDER filer has been on file
+-- under, other than the one filers.display_name already shows (compared
+-- upper/trim so case/whitespace don't create false "other" names).
+INSERT INTO sq.candidate_names (filer_id, name, effect_dt)
+SELECT DISTINCT fn.filer_id, fn.name, fn.effect_dt
+FROM (
+  SELECT trim(FILER_ID) AS filer_id,
+         trim(coalesce(NAMF, '') || ' ' || coalesce(NAML, '')) AS name,
+         strftime(calaccess_parse_date(EFFECT_DT), '%Y-%m-%d') AS effect_dt
+  FROM read_parquet(getvariable('parquet_dir') || '/filername_cd.parquet')
+  WHERE FILER_TYPE = 'CANDIDATE/OFFICEHOLDER'
+) fn
+JOIN sq.filers c ON c.filer_id = fn.filer_id AND c.filer_type = 'CANDIDATE/OFFICEHOLDER'
+WHERE fn.name <> ''
+  AND upper(trim(fn.name)) <> upper(trim(c.display_name))
+ORDER BY 1, 3;
+
 -- ===================== candidate_links: FILER_LINKS_CD =====================
 -- abs(LINK_TYPE) = 12011 ("candidate controls this committee" / its mirror
 -- "controlling candidate"). Direction is resolved by filer_type, not A/B

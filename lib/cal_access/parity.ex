@@ -60,7 +60,8 @@ defmodule CalAccess.Parity do
             "Candidate page",
             "FILERNAME_CD, FILER_TO_FILER_TYPE_CD",
             :built,
-            nil
+            "office/party/district, other names on file, committees controlled " <>
+              "(received/spent/cash, never summed), same-name candidates kept separate"
           ),
           row(
             "Candidate ↔ committee linkage",

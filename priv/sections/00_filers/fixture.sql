@@ -14,3 +14,10 @@ INSERT INTO filers (filer_id, filer_type, status, naml, namf, display_name, effe
 INSERT INTO filers (filer_id, filer_type, status, naml, display_name, effect_dt, name_rows) VALUES
   ('1421242', 'RECIPIENT COMMITTEE', 'TERMINATED', 'LA PLANTE FOR ASSEMBLY 2020', 'LA PLANTE FOR ASSEMBLY 2020', '2020-07-29', 1),
   ('1402496', 'RECIPIENT COMMITTEE', 'TERMINATED', 'LA PLANTE FOR STATE ASSEMBLY 2018, FRIENDS OF ROGER', 'LA PLANTE FOR STATE ASSEMBLY 2018, FRIENDS OF ROGER', '2018-02-15', 1);
+-- Candidate page fixtures (prompt 25 part B): a candidate with other
+-- names on file (ANNA ESPANA) and two real, distinct candidates sharing
+-- the same display_name (ADDIE MILLER, ADDIE MILLER).
+INSERT INTO filers (filer_id, filer_type, status, naml, namf, display_name, effect_dt, name_rows) VALUES
+  ('1325100', 'CANDIDATE/OFFICEHOLDER', 'ACTIVE', 'ESPANA', 'ANNA', 'ANNA ESPANA', '2022-02-04', 12),
+  ('1004722', 'CANDIDATE/OFFICEHOLDER', 'TERMINATED', 'MILLER', 'ADDIE', 'ADDIE MILLER', '1995-06-05', 1),
+  ('1005553', 'CANDIDATE/OFFICEHOLDER', 'TERMINATED', 'MILLER', 'ADDIE', 'ADDIE MILLER', '1998-04-04', 1);

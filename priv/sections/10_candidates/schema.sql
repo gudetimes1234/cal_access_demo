@@ -2,6 +2,7 @@
 -- committees they control (FILER_LINKS_CD). See docs/rules.md "Candidates".
 -- NO address, phone or email columns. Ever.
 DROP TABLE IF EXISTS candidate_links;
+DROP TABLE IF EXISTS candidate_names;
 DROP TABLE IF EXISTS candidates_fts;
 DROP TABLE IF EXISTS candidates;
 
@@ -28,4 +29,13 @@ CREATE TABLE candidate_links (
   active              INTEGER NOT NULL, -- 1 when termination_dt IS NULL, else 0
   effect_dt           TEXT,
   termination_dt      TEXT
+);
+
+-- Other names a candidate filer has been on file under (FILERNAME_CD),
+-- distinct from the filer's current display_name (filers.display_name).
+-- See docs/rules.md "Candidates".
+CREATE TABLE candidate_names (
+  filer_id   TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  effect_dt  TEXT
 );

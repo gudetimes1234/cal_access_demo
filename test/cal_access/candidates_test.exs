@@ -26,6 +26,32 @@ defmodule CalAccess.CandidatesTest do
     assert committee.link_desc == "candidate controls this committee"
     # Same sum CalAccess.Filers.committee("1457476").gifts.clean_total returns.
     assert Decimal.equal?(committee.gift_total, Decimal.new("10700.67"))
+    # Same numbers the committee page itself shows (committee_live_test.exs).
+    assert Decimal.equal?(committee.spent, Decimal.new("1762.95"))
+    assert committee.cash == %{amount: Decimal.new("3766.65"), rpt_date: "2023-08-29"}
+
+    assert c.other_names == []
+    assert c.same_name == []
+  end
+
+  test "other names on file, oldest first" do
+    {:ok, c} = Candidates.get("1325100")
+    assert c.name == "ANNA ESPANA"
+    assert c.other_names == ["ANA ESPANA", "ANA L. ESPANA"]
+  end
+
+  test "two real candidates sharing a name are listed separately, never merged" do
+    {:ok, secretary} = Candidates.get("1004722")
+    assert secretary.name == "ADDIE MILLER"
+    assert [other] = secretary.same_name
+    assert other.filer_id == "1005553"
+    assert other.office == "STATE SENATE"
+    assert other.district == "20"
+
+    {:ok, senate} = Candidates.get("1005553")
+    assert [other2] = senate.same_name
+    assert other2.filer_id == "1004722"
+    assert other2.office == "SECRETARY OF STATE"
   end
 
   test "a candidate with two committees lists both" do
@@ -50,5 +76,17 @@ defmodule CalAccess.CandidatesTest do
              Candidates.controlling_candidate("1457476")
 
     assert Candidates.controlling_candidate("9999999") == nil
+  end
+
+  test "search/1 enriches rows with office/district/party and flags shared names" do
+    {:ok, %{rows: rows}} = Candidates.search("addie miller")
+    assert length(rows) == 2
+    assert Enum.all?(rows, & &1.same_name)
+    offices = rows |> Enum.map(& &1.office) |> Enum.sort()
+    assert offices == ["SECRETARY OF STATE", "STATE SENATE"]
+
+    {:ok, %{rows: [castillo]}} = Candidates.search("castillo")
+    assert castillo.office == "ASSEMBLY"
+    assert castillo.same_name == false
   end
 end

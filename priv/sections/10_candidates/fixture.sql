@@ -17,3 +17,18 @@ INSERT INTO candidate_links (candidate_filer_id, committee_filer_id, session_id,
 
 -- Ice (1000001) has no candidate_links row at all -- a real candidate with
 -- no resolvable committee.
+
+-- ANNA ESPANA (1325100): real candidate with two other names on file
+-- besides her current display_name (FILERNAME_CD).
+INSERT INTO candidates (filer_id, office, party, district, session_id, effect_dt) VALUES
+  ('1325100', 'N/A', 'NON PARTISAN', 'N/A', '2021', '2022-02-04');
+
+INSERT INTO candidate_names (filer_id, name, effect_dt) VALUES
+  ('1325100', 'ANA ESPANA', '2022-02-04'),
+  ('1325100', 'ANA L. ESPANA', '2022-02-04');
+
+-- ADDIE MILLER: two real, distinct candidate filers on file under the same
+-- display_name (same_name rule -- never merged).
+INSERT INTO candidates (filer_id, office, party, district, session_id, effect_dt) VALUES
+  ('1004722', 'SECRETARY OF STATE', 'N/A', 'N/A', '1995', '1995-06-05'),
+  ('1005553', 'STATE SENATE', 'DEMOCRATIC', '20', '1997', '1998-04-04');

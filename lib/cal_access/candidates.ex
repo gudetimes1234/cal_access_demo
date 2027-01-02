@@ -15,20 +15,47 @@ defmodule CalAccess.Candidates do
   """
 
   alias CalAccess.FilerRegistry
+  alias CalAccess.MoneyOut
   alias CalAccess.Repo
   alias CalAccess.Search
 
-  @doc "Trigram name search over candidates only."
+  @doc """
+  Trigram name search over candidates only, enriched with `office`,
+  `district`, `party` (nil-safe -- a candidate search result is only as
+  good as `FilerRegistry.search/2`'s match) and `same_name` (another
+  candidate filer shares the display_name).
+  """
   def search(q) when is_binary(q) do
-    FilerRegistry.search(q, types: ["CANDIDATE/OFFICEHOLDER"])
+    case FilerRegistry.search(q, types: ["CANDIDATE/OFFICEHOLDER"]) do
+      {:ok, %{rows: rows} = result} ->
+        shared = shared_names(Enum.map(rows, & &1.display_name))
+
+        rows =
+          Enum.map(rows, fn row ->
+            attrs = attrs(row.filer_id)
+
+            Map.merge(row, %{
+              office: attrs.office,
+              district: attrs.district,
+              party: attrs.party,
+              same_name: MapSet.member?(shared, fold(row.display_name))
+            })
+          end)
+
+        {:ok, %{result | rows: rows}}
+
+      other ->
+        other
+    end
   end
 
   @doc """
   Returns `{:ok, %{filer_id, name, office, party, district, session_id,
-  committees: [...]}}`, or `{:error, :not_found}`.
+  other_names: [...], same_name: [...], committees: [...]}}`, or
+  `{:error, :not_found}`.
 
   Each committee map: `filer_id, name, link_type, link_desc, active,
-  session_id, effect_dt, termination_dt, gift_total`.
+  session_id, effect_dt, termination_dt, gift_total, spent, cash`.
   """
   def get(filer_id) when is_binary(filer_id) do
     canonical = FilerRegistry.resolve(filer_id)
@@ -75,9 +102,60 @@ defmodule CalAccess.Candidates do
       party: attrs.party,
       district: attrs.district,
       session_id: attrs.session_id,
+      other_names: other_names(filer_id),
+      same_name: same_name_candidates(filer_id, filer.display_name),
       committees: committees(filer_id)
     }
   end
+
+  # Other names this candidate filer has been on file under
+  # (priv/sections/10_candidates load.sql), oldest first.
+  defp other_names(filer_id) do
+    sql = "SELECT name FROM candidate_names WHERE filer_id = ? ORDER BY effect_dt, name"
+    %{rows: rows} = Repo.query!(sql, [filer_id])
+    Enum.map(rows, fn [name] -> name end)
+  end
+
+  # Other CANDIDATE/OFFICEHOLDER filers on file under the exact same
+  # display_name. Never merged -- they may be different people.
+  defp same_name_candidates(filer_id, display_name) do
+    sql = """
+    SELECT f.filer_id, f.display_name, c.office, c.district
+    FROM filers f JOIN candidates c ON c.filer_id = f.filer_id
+    WHERE f.filer_type = 'CANDIDATE/OFFICEHOLDER'
+      AND upper(trim(f.display_name)) = upper(trim(?))
+      AND f.filer_id <> ?
+    ORDER BY f.filer_id
+    """
+
+    %{rows: rows} = Repo.query!(sql, [display_name, filer_id])
+
+    Enum.map(rows, fn [fid, name, office, district] ->
+      %{filer_id: fid, name: name, office: office, district: district}
+    end)
+  end
+
+  # Display names shared by more than one CANDIDATE/OFFICEHOLDER filer,
+  # among the given names -- one grouped query, not N+1.
+  defp shared_names([]), do: MapSet.new()
+
+  defp shared_names(names) do
+    names = names |> Enum.map(&fold/1) |> Enum.uniq()
+    placeholders = Enum.map_join(names, ",", fn _ -> "?" end)
+
+    sql = """
+    SELECT upper(trim(f.display_name))
+    FROM filers f JOIN candidates c ON c.filer_id = f.filer_id
+    WHERE f.filer_type = 'CANDIDATE/OFFICEHOLDER' AND upper(trim(f.display_name)) IN (#{placeholders})
+    GROUP BY 1
+    HAVING count(*) > 1
+    """
+
+    %{rows: rows} = Repo.query!(sql, names)
+    MapSet.new(rows, fn [n] -> n end)
+  end
+
+  defp fold(name), do: name |> to_string() |> String.trim() |> String.upcase()
 
   defp attrs(filer_id) do
     sql = "SELECT office, party, district, session_id FROM candidates WHERE filer_id = ?"
@@ -123,7 +201,9 @@ defmodule CalAccess.Candidates do
         session_id: session_id,
         effect_dt: effect_dt,
         termination_dt: termination_dt,
-        gift_total: gift_total(committee_filer_id)
+        gift_total: gift_total(committee_filer_id),
+        spent: MoneyOut.spending_sum(committee_filer_id),
+        cash: MoneyOut.latest_cash(committee_filer_id)
       }
     end)
   end

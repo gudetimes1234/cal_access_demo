@@ -41,6 +41,26 @@ defmodule CalAccessWeb.CandidateSearchLive do
   defp blank(nil), do: nil
   defp blank(s), do: if(String.trim(s) == "", do: nil, else: s)
 
+  # Groups the already-ordered office list (Explore.offices/0) into the
+  # four visible headings, without re-sorting.
+  defp office_groups(offices) do
+    statewide = Explore.statewide_offices()
+
+    grouped =
+      Enum.group_by(offices, fn o ->
+        cond do
+          o.office in statewide -> "Statewide"
+          o.office in ["STATE SENATE", "ASSEMBLY"] -> "Legislature"
+          o.office in ["N/A", "not reported"] -> "Unknown office"
+          true -> "Everything else"
+        end
+      end)
+
+    ["Statewide", "Legislature", "Everything else", "Unknown office"]
+    |> Enum.map(&%{label: &1, offices: Map.get(grouped, &1, [])})
+    |> Enum.reject(&(&1.offices == []))
+  end
+
   @impl true
   def handle_event("search", %{"q" => q}, socket) do
     trimmed = String.trim(q)
@@ -116,13 +136,23 @@ defmodule CalAccessWeb.CandidateSearchLive do
                     </tr>
                   </thead>
                   <tbody>
-                    <tr :for={o <- @browse.offices}>
-                      <td><.link patch={~p"/candidates?office=#{o.office}"}>{o.office}</.link></td>
-                      <td class="ca-amount">{o.candidates}</td>
-                    </tr>
+                    <%= for group <- office_groups(@browse.offices) do %>
+                      <tr>
+                        <th colspan="2" scope="rowgroup">{group.label}</th>
+                      </tr>
+                      <tr :for={o <- group.offices}>
+                        <td><.link patch={~p"/candidates?office=#{o.office}"}>{o.office}</.link></td>
+                        <td class="ca-amount">{o.candidates}</td>
+                      </tr>
+                    <% end %>
                   </tbody>
                 </table>
               </div>
+              <p style="margin-top:10px;color:var(--ca-muted)">
+                N/A is what the state's own code table prints for that office code; not reported
+                means the candidate's registration carried no office code at all. Both are shown
+                as filed.
+              </p>
             <% @browse[:districts] -> %>
               <h2 style="margin:0 0 10px;font-size:22px;font-weight:800;color:var(--ca-navy)">
                 Pick a district
@@ -159,7 +189,12 @@ defmodule CalAccessWeb.CandidateSearchLive do
                   </thead>
                   <tbody>
                     <tr :for={c <- @browse.people}>
-                      <td><.link navigate={~p"/candidates/#{c.filer_id}"}>{c.name}</.link></td>
+                      <td>
+                        <.link navigate={~p"/candidates/#{c.filer_id}"}>{c.name}</.link>
+                        <span :if={c.same_name} style="color:var(--ca-muted)">
+                          (same name, may be different people)
+                        </span>
+                      </td>
                       <td>{c.party}</td>
                     </tr>
                   </tbody>
@@ -183,12 +218,20 @@ defmodule CalAccessWeb.CandidateSearchLive do
           <table class="ca-data-table" id="candidate-results">
             <thead>
               <tr>
-                <th>Name</th><th>Status</th>
+                <th>Name</th><th>Office</th><th>District</th><th>Party</th><th>Status</th>
               </tr>
             </thead>
             <tbody>
               <tr :for={c <- elem(@result, 1).rows}>
-                <td><.link navigate={~p"/candidates/#{c.filer_id}"}>{c.display_name}</.link></td>
+                <td>
+                  <.link navigate={~p"/candidates/#{c.filer_id}"}>{c.display_name}</.link>
+                  <span :if={c.same_name} style="color:var(--ca-muted)">
+                    (same name, may be different people)
+                  </span>
+                </td>
+                <td>{c.office}</td>
+                <td>{c.district}</td>
+                <td>{c.party}</td>
                 <td>{c.status || "status not reported"}</td>
               </tr>
             </tbody>

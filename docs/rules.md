@@ -152,6 +152,42 @@ not duplicated here.
   committee is the same `contributions`/`filing_totals` figure already
   checked in the Filers/Committees rule above, labeled "itemized gifts we
   loaded, 2023–2024", never "total raised".
+
+## Candidate pages — 2027-01-02
+
+- **Received / Spent / Cash, per committee (candidate page):** `Received` is
+  `CalAccess.Candidates.gift_total/1`'s itemized-gift sum (the same query and
+  number the committee's own page shows as "Itemized gifts received").
+  `Spent` is `CalAccess.MoneyOut.spending_sum/1` (Schedule E only, same rule
+  as the committee page's "Itemized spending"), and `Cash` is
+  `CalAccess.MoneyOut.latest_cash/1` (the committee's own newest Form 460
+  Line 16, same as "Cash on hand, latest filing"). All three use the same
+  two-id OR pattern (`filer_id = ?` or via `filer_xrefs`) so a committee
+  never disagrees with its own page: checked on committee `1457476`
+  (Castillo for Assembly), which shows $10,700.67 received, $1,762.95 spent,
+  $3,766.65 cash as of 2023-08-29 on both the candidate page and the
+  committee page.
+- **Never added together:** a candidate's committees are listed side by
+  side, never summed — a committee can transfer money to another committee
+  the same candidate controls, so adding them would double-count.
+- **Other names on file** (`candidate_names`, from `FILERNAME_CD`): every
+  distinct name (upper/trim compared) a `CANDIDATE/OFFICEHOLDER` filer has
+  been on file under, other than the filer's current `filers.display_name`.
+  702 rows across 648 distinct candidate filers (out of 20,681).
+- **Same-name candidates, never merged:** two or more `CANDIDATE/OFFICEHOLDER`
+  filers can share the exact same `display_name` (986 distinct names are
+  shared by more than one filer id). We never merge them into one page or
+  one total — each filer id is its own candidate, shown with its own office
+  and committees, with a notice linking to the others on file under that
+  name so a reader can tell them apart by office/district.
+- **Office ordering on `/candidates`:** statewide offices first (the fixed
+  list `GOVERNOR`, `LIEUTENANT GOVERNOR`, `SECRETARY OF STATE`,
+  `CONTROLLER`, `TREASURER`, `ATTORNEY GENERAL`, `INSURANCE COMMISSIONER`,
+  `SUPERINTENDENT OF PUBLIC INSTRUCTION`, `MEMBER BOARD OF EQUALIZATION`),
+  then `STATE SENATE`/`ASSEMBLY`, then every other office by candidate count
+  descending, then the gaps `N/A`/`not reported` last, always labeled as
+  what the state's own code table vs. a missing code means.
+
 ## Late filings — built 2026-12-31
 
 - **Tables:** `S497_CD` (late contributions received/made, 1,444,557
