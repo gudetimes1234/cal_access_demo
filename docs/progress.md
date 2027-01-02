@@ -297,3 +297,16 @@ Gift match rate on the current file: 10,387 (filing, schedule) pairs on
 off in total.
 
 Gallery (screenshot-gallery branch 23ac5d8): 135 states: 135 passed, 0 failed, 0 look wrong, 0 couldn't capture. First run found one app bug (long donor names not shortened on the home lists), fixed in 56a3f4e.
+
+## Prompt 23/24 part 1 (2027-01-01): shared layout, hero home, tabbed committee page
+Self-hosted Public Sans, `ca-*` CSS variables and shared menu/header/footer (`Layouts.app`),
+matching `design/home.html` / `design/committee.html` / `design/home-phone.html`. Home page
+rebuilt with the navy hero, 4 quick-action buttons (all real routes), and a live stat strip
+(gift count + the 99.95% match rate from prompt 22's filing comparison). Committee page split
+into Overview | Money received | Money given | Spending | Late filings | All filings, each its
+own route (`/committees/:id[/:view]`); Money received gets the full contributor/type/city,state/
+committee ID/employer,occupation/amount/gift date/filed date/transaction # table, with a details
+row on narrow screens. Committee ID is always blank -- no reliable field links a contributor to
+its own committee filer ID yet. Deferred on purpose: column sorting, the type filter, CSV
+download, candidate pages, "How to use this". 113 tests pass; live at
+https://cal-access-demo.fly.dev/.
